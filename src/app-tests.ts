@@ -27,3 +27,9 @@ assert.equal(LISTS_SAVE.type, "lists");
 assert.equal(LISTS_SAVE.fileName, "Lists.json");
 assert.equal(LISTS_SAVE.format, "stellar-lists");
 console.log("lists save path ok");
+
+import { typography } from "./theme/layout";
+
+assert.equal(typography.body.fontSize, 20);
+assert.equal(typography.body.lineHeight, 28);
+console.log("body type fit ok");

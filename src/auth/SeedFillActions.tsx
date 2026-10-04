@@ -62,7 +62,7 @@ export function SeedFillActions({ onSeed, disabled, testID = "seed-fill" }: Prop
   };
 
   return (
-    <View>
+    <View style={styles.wrap}>
       {walletInstalled ? (
         <TouchableOpacity
           style={[styles.btn, (busy || disabled) && styles.disabled]}
@@ -101,18 +101,20 @@ export function SeedFillActions({ onSeed, disabled, testID = "seed-fill" }: Prop
 }
 
 const styles = StyleSheet.create({
+  wrap: { width: "100%" },
   btn: {
+    width: "100%",
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.tealMuted,
     borderRadius: radii.md,
     borderWidth: 1,
     borderColor: colors.teal,
-    paddingVertical: 10,
+    paddingVertical: 12,
     paddingHorizontal: spacing.md,
     marginTop: spacing.sm,
   },
   disabled: { opacity: 0.45 },
-  text: { color: colors.teal, fontSize: 14, fontWeight: "700" },
-  note: { color: colors.textSecondary, fontSize: 13, marginTop: spacing.sm, lineHeight: 18 },
+  text: { color: colors.teal, fontSize: 20, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+  note: { color: colors.textSecondary, fontSize: 20, marginTop: spacing.sm, lineHeight: 28, flexShrink: 1 },
 });

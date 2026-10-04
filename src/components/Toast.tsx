@@ -118,11 +118,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         >
           <Feather name={tone.icon} size={18} color={tone.iconColor} />
           <View style={styles.textCol}>
-            <Text style={styles.text} numberOfLines={3}>
+            <Text style={styles.text}>
               {item.message}
             </Text>
             {item.subtitle ? (
-              <Text style={styles.subtitle} numberOfLines={2}>
+              <Text style={styles.subtitle}>
                 {item.subtitle}
               </Text>
             ) : null}
@@ -174,19 +174,22 @@ const styles = StyleSheet.create({
     zIndex: 9999,
     ...shadow({ opacity: 0.4, radius: 12, offsetY: 6, elevation: 12 }),
   },
-  text: { color: colors.text, fontSize: 13, fontWeight: "500" },
-  textCol: { flex: 1, gap: 2 },
+  text: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: "500", flexShrink: 1 },
+  textCol: { flex: 1, flexShrink: 1, gap: 2, minWidth: 0 },
   subtitle: {
     color: colors.textSecondary,
-    fontSize: 12,
+    fontSize: 20,
+    lineHeight: 28,
     fontStyle: "italic",
     fontWeight: "500",
+    flexShrink: 1,
   },
   actionBtn: {
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: radii.sm,
     borderWidth: 1,
+    flexShrink: 0,
   },
-  actionText: { fontSize: 12, fontWeight: "700", letterSpacing: 0.4 },
+  actionText: { fontSize: 20, fontWeight: "700", letterSpacing: 0.4 },
 });

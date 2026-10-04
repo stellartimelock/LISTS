@@ -21,7 +21,7 @@ export {
   type FontId,
 } from "@/src/theme/fonts";
 
-export { radii, spacing, typography, widgetSizes } from "@/src/theme/layout";
+export { radii, spacing, typography, widgetSizes, phoneFit } from "@/src/theme/layout";
 export { shadow } from "@/src/theme/shadow";
 
 // ── Per-widget accent palette (picker + brightness) ──────────────────
