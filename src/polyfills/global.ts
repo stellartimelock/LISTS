@@ -7,13 +7,9 @@
 // install them lazily (e.g. inside a function), it's already too late —
 // the SDK has thrown by then.
 //
-// Pair this with `metro.config.js`'s `resolver.extraNodeModules` mapping,
-// which wires the Node built-in module names (`crypto`, `stream`, `events`,
-// `assert`, `url`, `os`, `https`, `http`, `path`, `process`, `vm`,
-// `string_decoder`, `punycode`, `querystring`, `buffer`) to their userland
-// polyfill packages. Together they let the released Android bundle boot
-// `@stellar/stellar-sdk` on Hermes without "TypeError: undefined is not
-// an object" at import time.
+// `buffer` resolves from the userland package (already in node_modules).
+// `process` is NOT imported as a Node builtin — see the inline shim below.
+// That keeps the released Android bundle from failing Metro resolve.
 
 // `react-native-get-random-values` MUST be the very first import in the
 // entire app. It installs a native-backed `globalThis.crypto.getRandomValues`
@@ -48,12 +44,22 @@ import "react-native-url-polyfill/auto";
 
 
 import { Buffer as NodeBuffer } from "buffer";
-import nodeProcess from "process";
 
-const g: { Buffer?: typeof NodeBuffer; process?: typeof nodeProcess } =
+// Do not `import from "process"`. That is a Node builtin; Metro has no
+// `node_modules/process` in this app, so a phone/release bundle fails with
+// "Unable to resolve module process". RN/Metro already injects a global
+// `process` in the bundle prelude — keep it, and only install a tiny
+// fallback when it is missing (tests or a non-Metro host).
+type ProcessShim = {
+  env?: Record<string, string | undefined>;
+  nextTick?: (callback: (...args: unknown[]) => void, ...args: unknown[]) => void;
+  browser?: boolean;
+};
+
+const g: { Buffer?: typeof NodeBuffer; process?: ProcessShim } =
   globalThis as unknown as {
     Buffer?: typeof NodeBuffer;
-    process?: typeof nodeProcess;
+    process?: ProcessShim;
   };
 
 if (!g.Buffer) {
@@ -61,16 +67,24 @@ if (!g.Buffer) {
 }
 
 // `process` is referenced by stream/util/assert at module-init. Hermes does
-// not provide it; install a minimal shim with `env`, `nextTick`, `browser`.
+// not provide a Node builtin; install a minimal shim with `env`, `nextTick`,
+// `browser` only when the Metro-injected global is absent.
 if (!g.process) {
-  g.process = nodeProcess;
+  g.process = {
+    env: {},
+    nextTick: (callback, ...args) => {
+      queueMicrotask(() => {
+        callback(...args);
+      });
+    },
+    browser: true,
+  };
 }
 
 // Some libs probe `process.env.NODE_ENV` and `process.env.NODE_DEBUG` at
 // init time. Ensure `env` always exists even if a previously-installed
 // shim left it undefined.
 if (g.process && !g.process.env) {
-  // @ts-expect-error -- minimal shim for libs that read process.env
   g.process.env = {};
 }
 
