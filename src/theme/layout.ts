@@ -33,11 +33,12 @@ export const widgetSizes = {
 export const typography = {
   // Native fallbacks — no custom font files required.
   // fontFamily comes from AppearanceProvider (Text defaultProps).
-  title: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.3 },
+  title: { fontSize: 26, fontWeight: "800" as const, letterSpacing: -0.3 },
   display: { fontWeight: "700" as const, letterSpacing: -0.5 },
-  heading: { fontWeight: "600" as const, letterSpacing: -0.2 },
-  body: { fontWeight: "400" as const },
+  heading: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.2 },
+  body: { fontSize: 20, lineHeight: 28, fontWeight: "400" as const },
   label: {
+    fontSize: 20,
     fontWeight: "600" as const,
     letterSpacing: 1.2,
     textTransform: "uppercase" as const,
@@ -45,4 +46,11 @@ export const typography = {
   mono: {
     fontVariant: ["tabular-nums" as const],
   },
+};
+
+/** Shared phone-width / safe-scroll shells. Screens fill the device, not a fixed canvas. */
+export const phoneFit = {
+  screen: { flex: 1, width: "100%" as const },
+  scroll: { flex: 1, width: "100%" as const },
+  fill: { flex: 1, width: "100%" as const },
 };

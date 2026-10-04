@@ -25,3 +25,8 @@ Source of truth for the feature was stellartimelock/STELLAR_OS (shopping/task no
 - Dark theme. Body text about 20sp.
 - No new keystore. Package id does not change.
 - Display names drop "Stellar", except StellarTimeLock.
+
+## Phone fit
+- Screens fill the device width (`width: "100%"`). No fixed canvas width.
+- Safe-area top and bottom. Vertical scroll so content is not clipped by the home indicator or keyboard.
+- Body copy is 20sp / 28 line-height and wraps inside its box (`flexShrink: 1`). Kind chips wrap to the phone width instead of scrolling off-screen.
