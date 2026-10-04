@@ -1,0 +1,70 @@
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useState } from "react";
+import { View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { ToastProvider } from "@/src/components/Toast";
+import { useIconFonts } from "@/src/hooks/use-icon-fonts";
+import "@/src/boot-config";
+import { bootSave } from "@/src/save/controller";
+import { hydrateStorage } from "@/src/utils/storage";
+import { AppearanceProvider, colors } from "@/src/theme";
+
+SplashScreen.preventAutoHideAsync();
+
+export default function RootLayout() {
+  const [loaded, error] = useIconFonts();
+  const [booted, setBooted] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    bootSave()
+      .then(() => hydrateStorage())
+      .finally(() => {
+        if (alive) setBooted(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (loaded || error) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [loaded, error]);
+
+  if (!loaded && !error) return null;
+  if (!booted) return null;
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+      <SafeAreaProvider>
+        <KeyboardProvider>
+          <AppearanceProvider>
+            <ToastProvider>
+              <View style={{ flex: 1, backgroundColor: colors.background }}>
+                <StatusBar style="light" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    contentStyle: { backgroundColor: colors.background },
+                    animation: "fade",
+                  }}
+                >
+                  <Stack.Screen name="index" />
+                  <Stack.Screen name="save-setup" />
+                  <Stack.Screen name="(app)" />
+                </Stack>
+              </View>
+            </ToastProvider>
+          </AppearanceProvider>
+        </KeyboardProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

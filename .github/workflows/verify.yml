@@ -1,0 +1,26 @@
+name: Verify
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install
+        run: |
+          mkdir -p "$RUNNER_TEMP/noyarn"
+          printf '#!/bin/sh\nexit 1\n' > "$RUNNER_TEMP/noyarn/yarnpkg"
+          chmod +x "$RUNNER_TEMP/noyarn/yarnpkg"
+          if [ -f package-lock.json ]; then CI=false PATH="$RUNNER_TEMP/noyarn:$PATH" npm ci --no-audit --no-fund
+          else npm install --no-audit --no-fund; fi
+      - name: Tests
+        run: npm test
+      - name: Typecheck
+        run: npx tsc --noEmit
