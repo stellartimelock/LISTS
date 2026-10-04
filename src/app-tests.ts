@@ -13,7 +13,7 @@ assert.equal(empty.reason, "empty_over_full");
 console.log("overwrite tests ok");
 
 import { emptyList, importTaskNotes } from "./lists/model";
-import { LISTS_SAVE } from "./boot-config";
+import { LISTS_SAVE } from "./lists/save-config";
 
 const packing = emptyList("packing");
 if (packing.kind !== "packing") throw new Error("kind");

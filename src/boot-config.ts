@@ -1,11 +1,4 @@
+import { LISTS_SAVE } from "@/src/lists/save-config";
 import { configureStorage } from "@/src/utils/storage";
-
-export const LISTS_SAVE = {
-  rootFolder: "OS",
-  appFolder: "Lists",
-  type: "lists",
-  fileName: "Lists.json",
-  format: "stellar-lists",
-} as const;
 
 configureStorage({ ...LISTS_SAVE });
