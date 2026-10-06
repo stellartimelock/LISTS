@@ -3,7 +3,6 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,11 +23,10 @@ import { colors, radii, spacing } from "@/src/theme";
 import { hydrateStorage } from "@/src/utils/storage";
 
 // ── Other apps ────────────────────────────────────────────────────────────────
-// URLs come from STL_CORE/MASTER_ALL.md. Placeholders used until confirmed.
-const OTHER_APPS: { name: string; tagline: string; emoji: string; url: string }[] = [
-  { name: "FlipSend", tagline: "Send files between devices.", emoji: "📤", url: "https://stellartimelock.com/flipsend" },
-  { name: "Sourceify", tagline: "Source content fast.", emoji: "🔎", url: "https://stellartimelock.com/sourceify" },
-  { name: "Naturally", tagline: "Habit tracking, simply.", emoji: "🌿", url: "https://stellartimelock.com/naturally" },
+const OTHER_APPS: { name: string; tagline: string; emoji: string }[] = [
+  { name: "FlipSend", tagline: "Send files between devices.", emoji: "📤" },
+  { name: "Sourceify", tagline: "Source content fast.", emoji: "🔎" },
+  { name: "Naturally", tagline: "Habit tracking, simply.", emoji: "🌿" },
 ];
 
 type SeedTab = "seed" | "phrase";
@@ -224,14 +222,13 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Other apps by this developer</Text>
           {OTHER_APPS.map((app) => (
-            <Pressable key={app.name} onPress={() => void Linking.openURL(app.url)} style={styles.appRow}>
+            <View key={app.name} style={styles.appRow}>
               <Text style={styles.appEmoji}>{app.emoji}</Text>
               <View style={styles.appInfo}>
                 <Text style={styles.appName}>{app.name}</Text>
                 <Text style={styles.appTagline}>{app.tagline}</Text>
               </View>
-              <Feather name="external-link" size={14} color={colors.textTertiary} />
-            </Pressable>
+            </View>
           ))}
         </View>
 
