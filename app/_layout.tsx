@@ -59,6 +59,7 @@ export default function RootLayout() {
                   <Stack.Screen name="index" />
                   <Stack.Screen name="save-setup" />
                   <Stack.Screen name="(app)" />
+                  <Stack.Screen name="settings" />
                 </Stack>
               </View>
             </ToastProvider>

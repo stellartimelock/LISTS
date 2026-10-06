@@ -1,106 +1,437 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { SeedFillActions } from "@/src/auth/SeedFillActions";
+import { mnemonicToStellarSeed } from "@/src/auth/bip39";
+import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
 import { setSessionSeed } from "@/src/auth/seed-memory";
+import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { adoptFolder } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
+import { colors, radii, spacing } from "@/src/theme";
 import { hydrateStorage } from "@/src/utils/storage";
-import { colors, phoneFit, radii, spacing } from "@/src/theme";
+
+type SeedTab = "seed" | "phrase";
+type Step = "folder" | "key";
 
 export default function SaveSetupScreen() {
   const router = useRouter();
-  const [folderLabel, setFolderLabel] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const choose = async () => {
-    setBusy(true);
-    setError(null);
+  // --- Step ---
+  const [step, setStep] = useState<Step>("folder");
+
+  // --- Folder step ---
+  const [folderUri, setFolderUri] = useState<string | null>(null);
+  const [folderLabel, setFolderLabel] = useState<string | null>(null);
+  const [folderBusy, setFolderBusy] = useState(false);
+  const [folderError, setFolderError] = useState<string | null>(null);
+
+  // --- Key step ---
+  const [tab, setTab] = useState<SeedTab>("seed");
+  const [seedInput, setSeedInput] = useState("");
+  const [phraseInput, setPhraseInput] = useState("");
+  const [keyError, setKeyError] = useState<string | null>(null);
+  const [keyBusy, setKeyBusy] = useState<"wallet" | "derive" | "generate" | null>(null);
+  const [walletInstalled, setWalletInstalled] = useState<boolean | null>(null);
+  const [generatedSeed, setGeneratedSeed] = useState<string | null>(null);
+  const [seedConfirmed, setSeedConfirmed] = useState(false);
+
+  const chooseFolder = async () => {
+    setFolderBusy(true);
+    setFolderError(null);
     try {
       const uri = await pickFolder();
       if (!uri) {
-        setError("Pick the StellarTimeLock folder so this app can write under OS.");
+        setFolderError("Pick the StellarTimeLock folder so this app can write under OS/.");
         return;
       }
       await adoptFolder(uri);
       await hydrateStorage();
+      setFolderUri(uri);
       setFolderLabel(labelForFolderUri(uri));
-      router.replace("/(app)");
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setFolderError(e instanceof Error ? e.message : String(e));
     } finally {
-      setBusy(false);
+      setFolderBusy(false);
     }
   };
 
+  const proceedToKey = async () => {
+    const installed = await isStellarTimeLockInstalled();
+    setWalletInstalled(installed);
+    setStep("key");
+  };
+
+  const finishWithSeed = (seed: string) => {
+    setSessionSeed(seed);
+    router.replace("/(app)");
+  };
+
+  // --- Key entry handlers ---
+
+  const enterSeed = () => {
+    setKeyError(null);
+    const s = seedInput.trim().toUpperCase().replace(/\s+/g, "");
+    if (!isValidSecretSeed(s)) {
+      setKeyError("That doesn't look like a valid Stellar seed (S…, 56 characters).");
+      return;
+    }
+    finishWithSeed(s);
+  };
+
+  const enterPhrase = async () => {
+    setKeyError(null);
+    setKeyBusy("derive");
+    try {
+      const normalized = phraseInput.trim().toLowerCase().replace(/\s+/g, " ");
+      const wordCount = normalized.split(" ").length;
+      if (wordCount !== 12 && wordCount !== 24) {
+        setKeyError(`Recovery phrase must be 12 or 24 words (you entered ${wordCount}).`);
+        return;
+      }
+      const seed = await mnemonicToStellarSeed(normalized);
+      finishWithSeed(seed);
+    } catch (e) {
+      setKeyError(e instanceof Error ? e.message : "Couldn't derive key from that phrase.");
+    } finally {
+      setKeyBusy(null);
+    }
+  };
+
+  const fromWallet = async () => {
+    setKeyError(null);
+    setKeyBusy("wallet");
+    try {
+      const result = await pickSecretFromStellarTimeLock();
+      if (result.status === "ok") { finishWithSeed(result.secretSeed); return; }
+      if (result.status === "error") setKeyError(result.message);
+    } finally {
+      setKeyBusy(null);
+    }
+  };
+
+  const createNewKey = async () => {
+    setKeyError(null);
+    setKeyBusy("generate");
+    try {
+      const seed = await generateSecretSeed();
+      setGeneratedSeed(seed);
+      setSeedConfirmed(false);
+    } finally {
+      setKeyBusy(null);
+    }
+  };
+
+  const confirmNewKey = () => {
+    if (!generatedSeed) return;
+    finishWithSeed(generatedSeed);
+  };
+
+  // ──────────────────────────────────────────────
+
+  if (step === "folder") {
+    return (
+      <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.headerRow}>
+            <Text style={styles.stepBadge}>Step 1 of 2</Text>
+          </View>
+          <Feather name="folder" size={32} color={colors.teal} />
+          <Text style={styles.title}>Save location</Text>
+          <Text style={styles.body}>
+            Choose the shared StellarTimeLock folder. Lists are saved under OS/Lists/lists/.
+          </Text>
+
+          {folderLabel ? (
+            <View style={styles.successRow}>
+              <Feather name="check-circle" size={18} color={colors.success} />
+              <Text style={styles.successText}>{folderLabel}</Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            onPress={() => void chooseFolder()}
+            disabled={folderBusy}
+            style={[styles.btn, styles.btnOutline]}
+            testID="save-setup-choose"
+          >
+            {folderBusy
+              ? <ActivityIndicator color={colors.teal} />
+              : <Text style={styles.btnOutlineText}>{folderLabel ? "Change folder" : "Choose folder"}</Text>}
+          </Pressable>
+
+          {folderError ? <Text style={styles.error}>{folderError}</Text> : null}
+
+          <Pressable
+            onPress={() => void proceedToKey()}
+            disabled={!folderUri || folderBusy}
+            style={[styles.btn, !folderUri && styles.btnDisabled]}
+          >
+            <Text style={styles.btnText}>Next: Enter your key →</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
+  // ─── Step 2: Key ──────────────────────────────
+
+  if (generatedSeed) {
+    return (
+      <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
+        <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <Feather name="key" size={32} color={colors.gold} />
+          <Text style={styles.title}>Back up your new key</Text>
+          <Text style={styles.body}>
+            This is your Stellar secret seed. Write it down and keep it somewhere safe. You cannot recover it if you lose it.
+          </Text>
+          <View style={styles.seedBox}>
+            <Text style={styles.seedText} selectable>{generatedSeed}</Text>
+          </View>
+          <Text style={styles.body}>
+            ⚠️ Do not share this with anyone. Anyone who has it can use your key.
+          </Text>
+          <Pressable
+            onPress={() => setSeedConfirmed((v) => !v)}
+            style={styles.checkRow}
+          >
+            <View style={[styles.checkBox, seedConfirmed && styles.checkBoxOn]}>
+              {seedConfirmed ? <Feather name="check" size={14} color={colors.textInverse} /> : null}
+            </View>
+            <Text style={styles.checkLabel}>I've written down my seed and saved it safely</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={confirmNewKey}
+            disabled={!seedConfirmed}
+            style={[styles.btn, !seedConfirmed && styles.btnDisabled]}
+          >
+            <Text style={styles.btnText}>Continue</Text>
+          </Pressable>
+          <Pressable onPress={() => setGeneratedSeed(null)} style={styles.linkBtn}>
+            <Text style={styles.linkText}>← Back</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Feather name="folder" size={36} color={colors.teal} />
-        <Text style={styles.title}>Where should this app save?</Text>
-        <Text style={styles.body}>
-          Choose the shared StellarTimeLock folder. Saves go under OS / this app / type, with a temp
-          file then a rename so a half-written file is not kept.
-        </Text>
-        {folderLabel ? <Text style={styles.meta}>{folderLabel}</Text> : null}
-        <Pressable
-          onPress={() => void choose()}
-          disabled={busy}
-          style={styles.btn}
-          testID="save-setup-choose"
-        >
-          <Text style={styles.btnText}>{busy ? "Opening…" : "Choose a folder"}</Text>
-        </Pressable>
-        <Text style={styles.seedTitle}>Key from the wallet</Text>
-        <Text style={styles.body}>
-          The seed stays in memory only. Keys come from that seed. Nothing is written to a new
-          keystore.
-        </Text>
-        <View style={styles.seed}>
-          <SeedFillActions
-            onSeed={(seed) => {
-              setSessionSeed(seed);
-            }}
-          />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <View style={styles.headerRow}>
+          <Text style={styles.stepBadge}>Step 2 of 2</Text>
         </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Feather name="lock" size={32} color={colors.teal} />
+        <Text style={styles.title}>Your Stellar key</Text>
+        <Text style={styles.body}>
+          Enter your key — it stays in memory only, never written to disk.
+        </Text>
+
+        {/* Tabs */}
+        <View style={styles.tabs}>
+          {(["seed", "phrase"] as SeedTab[]).map((t) => (
+            <Pressable
+              key={t}
+              style={[styles.tab, tab === t && styles.tabOn]}
+              onPress={() => { setTab(t); setKeyError(null); }}
+            >
+              <Text style={[styles.tabText, tab === t && styles.tabTextOn]}>
+                {t === "seed" ? "S… seed" : "Recovery phrase"}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {tab === "seed" ? (
+          <>
+            <TextInput
+              value={seedInput}
+              onChangeText={setSeedInput}
+              placeholder="S…AAAA  (56 characters)"
+              placeholderTextColor={colors.textTertiary}
+              style={styles.field}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              testID="save-setup-seed-input"
+            />
+            <Pressable
+              onPress={enterSeed}
+              disabled={!!keyBusy || !seedInput.trim()}
+              style={[styles.btn, (!seedInput.trim() || !!keyBusy) && styles.btnDisabled]}
+              testID="save-setup-seed-enter"
+            >
+              <Text style={styles.btnText}>Use this seed</Text>
+            </Pressable>
+          </>
+        ) : (
+          <>
+            <TextInput
+              value={phraseInput}
+              onChangeText={setPhraseInput}
+              placeholder="word1 word2 word3 … (12 or 24 words)"
+              placeholderTextColor={colors.textTertiary}
+              style={[styles.field, styles.fieldTall]}
+              multiline
+              autoCapitalize="none"
+              autoCorrect={false}
+              testID="save-setup-phrase-input"
+            />
+            <Pressable
+              onPress={() => void enterPhrase()}
+              disabled={keyBusy === "derive" || !phraseInput.trim()}
+              style={[styles.btn, (!phraseInput.trim() || keyBusy === "derive") && styles.btnDisabled]}
+              testID="save-setup-phrase-enter"
+            >
+              {keyBusy === "derive"
+                ? <ActivityIndicator color={colors.textInverse} />
+                : <Text style={styles.btnText}>Derive key from phrase</Text>}
+            </Pressable>
+          </>
+        )}
+
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
+        {walletInstalled ? (
+          <Pressable
+            onPress={() => void fromWallet()}
+            disabled={!!keyBusy}
+            style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
+            testID="save-setup-from-wallet"
+          >
+            {keyBusy === "wallet"
+              ? <ActivityIndicator color={colors.teal} />
+              : <Text style={styles.btnOutlineText}>From StellarTimeLock wallet</Text>}
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          onPress={() => void createNewKey()}
+          disabled={!!keyBusy}
+          style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
+          testID="save-setup-create-key"
+        >
+          {keyBusy === "generate"
+            ? <ActivityIndicator color={colors.teal} />
+            : <Text style={styles.btnOutlineText}>Create a new key</Text>}
+        </Pressable>
+
+        {keyError ? <Text style={styles.error}>{keyError}</Text> : null}
+
+        <Pressable onPress={() => setStep("folder")} style={styles.linkBtn}>
+          <Text style={styles.linkText}>← Back to folder</Text>
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    ...phoneFit.screen,
-    backgroundColor: colors.background,
-  },
-  scroll: phoneFit.scroll,
+  root: { flex: 1, width: "100%", backgroundColor: colors.background },
+  scroll: { flex: 1, width: "100%" },
   content: {
     width: "100%",
     flexGrow: 1,
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
+    gap: 12,
   },
-  title: { color: colors.text, fontSize: 26, fontWeight: "800", flexShrink: 1, width: "100%" },
-  body: { color: colors.textSecondary, fontSize: 20, lineHeight: 28, flexShrink: 1, width: "100%" },
-  meta: { color: colors.teal, fontSize: 20, lineHeight: 28, flexShrink: 1, width: "100%" },
-  seedTitle: { color: colors.text, fontSize: 20, fontWeight: "700", marginTop: spacing.md, width: "100%" },
-  seed: { width: "100%" },
+  headerRow: { flexDirection: "row", alignItems: "center" },
+  stepBadge: {
+    color: colors.teal,
+    fontSize: 13,
+    fontWeight: "700",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+    backgroundColor: colors.tealMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+  },
+  title: { color: colors.text, fontSize: 24, fontWeight: "800", flexShrink: 1 },
+  body: { color: colors.textSecondary, fontSize: 17, lineHeight: 24, flexShrink: 1 },
+
+  successRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  successText: { color: colors.success, fontSize: 16, flex: 1, flexShrink: 1 },
+
   btn: {
     width: "100%",
     backgroundColor: colors.teal,
     borderRadius: radii.lg,
-    paddingVertical: 14,
+    paddingVertical: 13,
     alignItems: "center",
   },
-  btnText: { color: colors.textInverse, fontSize: 20, fontWeight: "700" },
-  error: { color: colors.danger, fontSize: 20, lineHeight: 28, flexShrink: 1, width: "100%" },
+  btnText: { color: colors.textInverse, fontSize: 17, fontWeight: "700" },
+  btnDisabled: { opacity: 0.4 },
+  btnOutline: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderColor: colors.teal,
+  },
+  btnOutlineText: { color: colors.teal, fontSize: 17, fontWeight: "700" },
+
+  tabs: { flexDirection: "row", borderRadius: radii.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
+  tab: { flex: 1, paddingVertical: 10, alignItems: "center", backgroundColor: colors.surface },
+  tabOn: { backgroundColor: colors.teal },
+  tabText: { color: colors.textTertiary, fontSize: 15, fontWeight: "600" },
+  tabTextOn: { color: colors.textInverse },
+
+  field: {
+    width: "100%",
+    color: colors.text,
+    fontSize: 16,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  fieldTall: { minHeight: 90, textAlignVertical: "top" },
+
+  divider: { flexDirection: "row", alignItems: "center", gap: 10 },
+  dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { color: colors.textTertiary, fontSize: 14 },
+
+  error: { color: colors.danger, fontSize: 15, lineHeight: 22, flexShrink: 1 },
+
+  linkBtn: { alignItems: "center", paddingVertical: 8 },
+  linkText: { color: colors.textTertiary, fontSize: 15 },
+
+  seedBox: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: colors.gold,
+  },
+  seedText: { color: colors.gold, fontSize: 15, lineHeight: 22, letterSpacing: 0.5, fontFamily: "monospace" },
+
+  checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  checkBox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: colors.teal,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    marginTop: 1,
+  },
+  checkBoxOn: { backgroundColor: colors.teal },
+  checkLabel: { color: colors.text, fontSize: 16, lineHeight: 22, flex: 1, flexShrink: 1 },
 });
