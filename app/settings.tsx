@@ -19,6 +19,7 @@ import { clearSessionSeed, setSessionSeed } from "@/src/auth/seed-memory";
 import { isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { adoptFolder } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
+import { Branding } from "@/src/branding";
 import { colors, radii, spacing } from "@/src/theme";
 import { hydrateStorage } from "@/src/utils/storage";
 
@@ -235,6 +236,7 @@ export default function SettingsScreen() {
         {/* App version */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>About</Text>
+          <Text style={styles.body}>{Branding.BYLINE}</Text>
           <Text style={styles.body}>Lists v{version}</Text>
           <Text style={styles.meta}>com.stellartimelock.lists</Text>
         </View>
