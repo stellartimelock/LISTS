@@ -33,3 +33,8 @@ import { typography } from "./theme/layout";
 assert.equal(typography.body.fontSize, 20);
 assert.equal(typography.body.lineHeight, 28);
 console.log("body type fit ok");
+
+import { Branding } from "./branding";
+
+assert.equal(Branding.BYLINE, "Lists by StellarTimeLock");
+console.log("branding byline ok");

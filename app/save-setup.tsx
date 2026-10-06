@@ -16,6 +16,7 @@ import { mnemonicToStellarSeed } from "@/src/auth/bip39";
 import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
 import { setSessionSeed } from "@/src/auth/seed-memory";
 import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret";
+import { Branding } from "@/src/branding";
 import { adoptFolder } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { colors, radii, spacing } from "@/src/theme";
@@ -179,6 +180,7 @@ export default function SaveSetupScreen() {
           >
             <Text style={styles.btnText}>Next: Enter your key →</Text>
           </Pressable>
+          <Text style={styles.byline}>{Branding.BYLINE}</Text>
         </ScrollView>
       </SafeAreaView>
     );
@@ -221,6 +223,7 @@ export default function SaveSetupScreen() {
           <Pressable onPress={() => setGeneratedSeed(null)} style={styles.linkBtn}>
             <Text style={styles.linkText}>← Back</Text>
           </Pressable>
+          <Text style={styles.byline}>{Branding.BYLINE}</Text>
         </ScrollView>
       </SafeAreaView>
     );
@@ -335,6 +338,7 @@ export default function SaveSetupScreen() {
         <Pressable onPress={() => setStep("folder")} style={styles.linkBtn}>
           <Text style={styles.linkText}>← Back to folder</Text>
         </Pressable>
+        <Text style={styles.byline}>{Branding.BYLINE}</Text>
       </ScrollView>
     </SafeAreaView>
   );
@@ -410,6 +414,7 @@ const styles = StyleSheet.create({
 
   linkBtn: { alignItems: "center", paddingVertical: 8 },
   linkText: { color: colors.textTertiary, fontSize: 15 },
+  byline: { color: colors.textTertiary, fontSize: 14, textAlign: "center", marginTop: 8 },
 
   seedBox: {
     backgroundColor: colors.surface,
