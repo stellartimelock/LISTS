@@ -1,13 +1,21 @@
 import { Feather } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { findOsSave, parseOsEntries } from "@/src/save/folder";
 import { getSaveState } from "@/src/save/controller";
 import { storage } from "@/src/utils/storage";
-import { colors, phoneFit, radii, spacing } from "@/src/theme";
+import { colors, radii, spacing } from "@/src/theme";
 import {
   LIST_KIND_META,
   emptyList,
@@ -20,11 +28,25 @@ import {
 const KEY = "stl_lists_v1";
 const KINDS = Object.keys(LIST_KIND_META) as ListKind[];
 
+// Emoji per item based on list kind
+function itemEmoji(kind: ListKind, checked: boolean): string {
+  if (checked) return "✨";
+  switch (kind) {
+    case "checklist": return "◻️";
+    case "packing":   return "📦";
+    case "ranked":    return "⭐";
+    case "numbered":  return "▶️";
+    case "simple":    return "·";
+  }
+}
+
 export default function ListsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const [lists, setLists] = useState<UserList[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const persist = useCallback((next: UserList[]) => {
     setLists(next);
@@ -46,9 +68,7 @@ export default function ListsScreen() {
         setOpenId(next[0]?.id ?? null);
       }
     })();
-    return () => {
-      live = false;
-    };
+    return () => { live = false; };
   }, []);
 
   const open = lists.find((list) => list.id === openId) ?? null;
@@ -62,55 +82,135 @@ export default function ListsScreen() {
 
   const patch = (partial: Partial<UserList>) => {
     if (!open) return;
-    persist(lists.map((list) => (list.id === open.id ? { ...list, ...partial, updatedAt: Date.now() } : list)));
+    persist(lists.map((list) =>
+      list.id === open.id ? { ...list, ...partial, updatedAt: Date.now() } : list,
+    ));
   };
 
   const addItem = () => {
     if (!open || !draft.trim()) return;
-    patch({
-      items: [...open.items, { id: newId("i"), text: draft.trim(), checked: false }],
-    });
+    patch({ items: [...open.items, { id: newId("i"), text: draft.trim(), checked: false }] });
     setDraft("");
+  };
+
+  const deleteItem = (itemId: string) => {
+    if (!open) return;
+    patch({ items: open.items.filter((row) => row.id !== itemId) });
+  };
+
+  const deleteList = (id: string) => {
+    const next = lists.filter((l) => l.id !== id);
+    persist(next);
+    if (openId === id) setOpenId(next[0]?.id ?? null);
+    setDeleteId(null);
   };
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="lists-screen">
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
-        <Text style={styles.title}>Lists</Text>
-        <Text style={styles.lead}>Not only to-dos. Packing, ranked, numbered, simple, or a checklist.</Text>
-        <View style={styles.kinds}>
-          {KINDS.map((kind) => (
-            <Pressable key={kind} onPress={() => addList(kind)} style={styles.kind} testID={`lists-new-${kind}`}>
-              <Text style={styles.kindText}>{LIST_KIND_META[kind].label}</Text>
-            </Pressable>
-          ))}
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Text style={styles.title}>🌌 Lists</Text>
+            <Text style={styles.lead}>Not only to-dos.</Text>
+          </View>
+          <Pressable
+            onPress={() => router.push("/settings")}
+            style={styles.gearBtn}
+            hitSlop={10}
+            testID="lists-settings"
+          >
+            <Feather name="settings" size={20} color={colors.textTertiary} />
+          </Pressable>
         </View>
+
+        {/* Kind chips */}
+        <View style={styles.kinds}>
+          {KINDS.map((kind) => {
+            const m = LIST_KIND_META[kind];
+            return (
+              <Pressable
+                key={kind}
+                onPress={() => addList(kind)}
+                style={[styles.kind, { borderColor: m.accent + "55" }]}
+                testID={`lists-new-${kind}`}
+              >
+                <Text style={styles.kindEmoji}>{m.emoji}</Text>
+                <Text style={[styles.kindText, { color: m.accent }]}>{m.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* List cards + editor */}
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg }]}
+          contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.md }]}
           keyboardShouldPersistTaps="handled"
         >
-          {lists.map((list) => (
-            <Pressable
-              key={list.id}
-              onPress={() => setOpenId(list.id)}
-              style={[styles.card, openId === list.id && styles.cardOn]}
-            >
-              <Text style={styles.cardTitle}>{list.title}</Text>
-              <Text style={styles.meta}>
-                {LIST_KIND_META[list.kind].label} · {list.items.length}
-              </Text>
-            </Pressable>
-          ))}
+          {lists.length === 0 ? (
+            <View style={styles.empty}>
+              <Text style={styles.emptyEmoji}>🌠</Text>
+              <Text style={styles.emptyText}>No lists yet. Tap a kind above to create one.</Text>
+            </View>
+          ) : null}
+
+          {lists.map((list) => {
+            const m = LIST_KIND_META[list.kind];
+            const isOpen = openId === list.id;
+            const isDeleting = deleteId === list.id;
+            return (
+              <Pressable
+                key={list.id}
+                onPress={() => { setOpenId(list.id); setDeleteId(null); }}
+                style={[styles.card, isOpen && { borderColor: m.accent }]}
+              >
+                <View style={styles.cardHeader}>
+                  <Text style={styles.cardEmoji}>{m.emoji}</Text>
+                  <View style={styles.cardTitles}>
+                    <Text style={styles.cardTitle}>{list.title}</Text>
+                    <Text style={[styles.cardMeta, { color: m.accent }]}>
+                      {m.label} · {list.items.length} item{list.items.length !== 1 ? "s" : ""}
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={(e) => { e.stopPropagation(); setDeleteId(isDeleting ? null : list.id); }}
+                    hitSlop={10}
+                    style={styles.moreBtn}
+                  >
+                    <Feather name="more-horizontal" size={18} color={colors.textTertiary} />
+                  </Pressable>
+                </View>
+
+                {isDeleting ? (
+                  <View style={styles.deleteRow}>
+                    <Text style={styles.deletePrompt}>Delete this list?</Text>
+                    <Pressable onPress={() => deleteList(list.id)} style={styles.deleteBtn}>
+                      <Text style={styles.deleteBtnText}>Delete</Text>
+                    </Pressable>
+                    <Pressable onPress={() => setDeleteId(null)} style={styles.cancelBtn}>
+                      <Text style={styles.cancelBtnText}>Cancel</Text>
+                    </Pressable>
+                  </View>
+                ) : null}
+              </Pressable>
+            );
+          })}
+
+          {/* Editor */}
           {open && meta ? (
-            <View style={styles.editor}>
-              <TextInput
-                value={open.title}
-                onChangeText={(title) => patch({ title })}
-                style={styles.titleInput}
-                testID="lists-title"
-              />
-              <Text style={styles.meta}>{meta.hint}</Text>
+            <View style={[styles.editor, { borderColor: meta.accent + "44" }]}>
+              <View style={styles.editorHeader}>
+                <Text style={styles.editorEmoji}>{meta.emoji}</Text>
+                <TextInput
+                  value={open.title}
+                  onChangeText={(title) => patch({ title })}
+                  style={styles.titleInput}
+                  testID="lists-title"
+                />
+              </View>
+              <Text style={[styles.editorHint, { color: meta.accent }]}>{meta.hint}</Text>
+
               {open.items.map((item, idx) => (
                 <View key={item.id} style={styles.row}>
                   {meta.checks ? (
@@ -122,28 +222,39 @@ export default function ListsScreen() {
                           ),
                         })
                       }
-                      style={[styles.check, item.checked && styles.checkOn]}
+                      style={[styles.check, item.checked && { backgroundColor: meta.accent, borderColor: meta.accent }]}
                     >
-                      {item.checked ? <Feather name="check" size={16} color={colors.textInverse} /> : null}
+                      {item.checked ? <Feather name="check" size={13} color={colors.textInverse} /> : null}
                     </Pressable>
                   ) : (
-                    <Text style={styles.num}>{idx + 1}.</Text>
+                    <Text style={[styles.num, { color: meta.accent }]}>{idx + 1}.</Text>
                   )}
                   <Text style={[styles.itemText, item.checked && styles.done]}>{item.text}</Text>
+                  <Text style={styles.itemEmoji}>{itemEmoji(open.kind, item.checked)}</Text>
+                  <Pressable onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.removeBtn}>
+                    <Feather name="x" size={14} color={colors.textTertiary} />
+                  </Pressable>
                 </View>
               ))}
-              <TextInput
-                value={draft}
-                onChangeText={setDraft}
-                placeholder="Add a line"
-                placeholderTextColor={colors.textTertiary}
-                style={styles.field}
-                onSubmitEditing={addItem}
-                testID="lists-item-input"
-              />
-              <Pressable onPress={addItem} style={styles.btn} testID="lists-add-item">
-                <Text style={styles.btnText}>Add</Text>
-              </Pressable>
+
+              <View style={styles.addRow}>
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder={`Add to ${open.title}…`}
+                  placeholderTextColor={colors.textTertiary}
+                  style={[styles.field, { borderColor: meta.accent + "44" }]}
+                  onSubmitEditing={addItem}
+                  testID="lists-item-input"
+                />
+                <Pressable
+                  onPress={addItem}
+                  style={[styles.addBtn, { backgroundColor: meta.accent }]}
+                  testID="lists-add-item"
+                >
+                  <Feather name="plus" size={18} color={colors.textInverse} />
+                </Pressable>
+              </View>
             </View>
           ) : null}
         </ScrollView>
@@ -153,74 +264,103 @@ export default function ListsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { ...phoneFit.screen, backgroundColor: colors.background },
-  fill: phoneFit.fill,
-  scroll: phoneFit.scroll,
-  title: {
-    color: colors.text,
-    fontSize: 26,
-    fontWeight: "800",
+  root: { flex: 1, width: "100%", backgroundColor: colors.background },
+  fill: { flex: 1, width: "100%" },
+  scroll: { flex: 1, width: "100%" },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    flexShrink: 1,
+    paddingBottom: 6,
   },
-  lead: {
-    color: colors.textSecondary,
-    fontSize: 20,
-    lineHeight: 28,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.sm,
-    flexShrink: 1,
-  },
+  headerLeft: { flex: 1 },
+  title: { color: colors.text, fontSize: 24, fontWeight: "800" },
+  lead: { color: colors.textTertiary, fontSize: 14, marginTop: 1 },
+  gearBtn: { padding: 4, marginTop: 4 },
+
   kinds: {
     width: "100%",
     flexDirection: "row",
     flexWrap: "wrap",
     paddingHorizontal: spacing.md,
-    gap: 8,
+    gap: 6,
     paddingBottom: spacing.sm,
   },
   kind: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     backgroundColor: colors.surface,
     borderRadius: radii.pill,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
   },
-  kindText: { color: colors.teal, fontWeight: "700", fontSize: 20 },
-  body: { width: "100%", padding: spacing.md, gap: spacing.sm },
+  kindEmoji: { fontSize: 14 },
+  kindText: { fontWeight: "700", fontSize: 14 },
+
+  body: { width: "100%", paddingHorizontal: spacing.md, paddingTop: 4, gap: spacing.sm },
+
+  empty: { alignItems: "center", paddingTop: spacing.xl, gap: spacing.sm },
+  emptyEmoji: { fontSize: 48 },
+  emptyText: { color: colors.textTertiary, fontSize: 16, textAlign: "center", lineHeight: 24 },
+
   card: {
     width: "100%",
     backgroundColor: colors.surface,
     borderRadius: radii.lg,
-    padding: spacing.md,
+    padding: spacing.sm,
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  cardOn: { borderColor: colors.teal },
-  cardTitle: { color: colors.text, fontSize: 20, fontWeight: "700", flexShrink: 1 },
-  meta: { color: colors.textTertiary, fontSize: 20, lineHeight: 28, marginTop: 2, flexShrink: 1 },
-  editor: { width: "100%", gap: spacing.sm, marginTop: spacing.md },
-  titleInput: {
+  cardHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
+  cardEmoji: { fontSize: 22 },
+  cardTitles: { flex: 1 },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: "700", flexShrink: 1 },
+  cardMeta: { fontSize: 13, fontWeight: "600", marginTop: 1 },
+  moreBtn: { padding: 4 },
+
+  deleteRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.borderSubtle },
+  deletePrompt: { color: colors.textSecondary, fontSize: 13, flex: 1 },
+  deleteBtn: { paddingHorizontal: 12, paddingVertical: 5, backgroundColor: colors.dangerMuted, borderRadius: radii.pill },
+  deleteBtnText: { color: colors.danger, fontSize: 13, fontWeight: "700" },
+  cancelBtn: { paddingHorizontal: 10, paddingVertical: 5 },
+  cancelBtnText: { color: colors.textTertiary, fontSize: 13 },
+
+  editor: {
     width: "100%",
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    padding: spacing.md,
+    gap: 10,
+    borderWidth: 1,
+    marginTop: 4,
+  },
+  editorHeader: { flexDirection: "row", alignItems: "center", gap: 8 },
+  editorEmoji: { fontSize: 20 },
+  titleInput: {
+    flex: 1,
     color: colors.text,
-    fontSize: 22,
+    fontSize: 18,
     fontWeight: "700",
     borderBottomWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 8,
+    paddingVertical: 5,
   },
+  editorHint: { fontSize: 13, fontWeight: "600" },
+
   row: {
-    width: "100%",
     flexDirection: "row",
     alignItems: "flex-start",
-    gap: spacing.sm,
-    paddingVertical: 6,
+    gap: 8,
+    paddingVertical: 4,
   },
   check: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.teal,
@@ -229,28 +369,29 @@ const styles = StyleSheet.create({
     marginTop: 2,
     flexShrink: 0,
   },
-  checkOn: { backgroundColor: colors.teal },
-  num: { color: colors.teal, fontWeight: "800", minWidth: 36, fontSize: 20, lineHeight: 28, flexShrink: 0 },
-  itemText: { color: colors.text, fontSize: 20, lineHeight: 28, flex: 1, flexShrink: 1 },
+  num: { fontWeight: "800", minWidth: 28, fontSize: 16, lineHeight: 24, flexShrink: 0 },
+  itemText: { color: colors.text, fontSize: 16, lineHeight: 24, flex: 1, flexShrink: 1 },
+  itemEmoji: { fontSize: 14, marginTop: 4, flexShrink: 0 },
   done: { textDecorationLine: "line-through", color: colors.textTertiary },
+  removeBtn: { padding: 4, marginTop: 2 },
+
+  addRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   field: {
-    width: "100%",
+    flex: 1,
     color: colors.text,
-    fontSize: 20,
-    lineHeight: 28,
-    backgroundColor: colors.surface,
+    fontSize: 16,
+    backgroundColor: colors.background,
     borderRadius: radii.md,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     borderWidth: 1,
-    borderColor: colors.borderSubtle,
   },
-  btn: {
-    width: "100%",
-    backgroundColor: colors.teal,
-    borderRadius: radii.lg,
+  addBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: radii.md,
     alignItems: "center",
-    paddingVertical: 12,
+    justifyContent: "center",
+    flexShrink: 0,
   },
-  btnText: { color: colors.textInverse, fontWeight: "700", fontSize: 20 },
 });

@@ -2,15 +2,51 @@
 
 export type ListKind = "checklist" | "packing" | "ranked" | "numbered" | "simple";
 
-export const LIST_KIND_META: Record<
-  ListKind,
-  { label: string; hint: string; checks: boolean }
-> = {
-  checklist: { label: "Checklist", hint: "Check items off as you go.", checks: true },
-  packing: { label: "Packing", hint: "What to bring. Check when packed.", checks: true },
-  ranked: { label: "Ranked", hint: "Best first. Drag by changing the order.", checks: false },
-  numbered: { label: "Numbered", hint: "Steps in order.", checks: false },
-  simple: { label: "Simple", hint: "A plain list. No boxes.", checks: false },
+export interface ListKindMeta {
+  label: string;
+  hint: string;
+  checks: boolean;
+  emoji: string;
+  /** Tint color for the kind chip / card accent. Uses theme tokens (hex). */
+  accent: string;
+}
+
+export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
+  checklist: {
+    label: "Checklist",
+    hint: "Check items off as you go.",
+    checks: true,
+    emoji: "✅",
+    accent: "#3DDC97", // success green
+  },
+  packing: {
+    label: "Packing",
+    hint: "What to bring. Check when packed.",
+    checks: true,
+    emoji: "🧳",
+    accent: "#7EC8E3", // teal
+  },
+  ranked: {
+    label: "Ranked",
+    hint: "Best first. Drag by changing the order.",
+    checks: false,
+    emoji: "🏆",
+    accent: "#E8C56A", // gold
+  },
+  numbered: {
+    label: "Numbered",
+    hint: "Steps in order.",
+    checks: false,
+    emoji: "🔢",
+    accent: "#A78BFA", // violet
+  },
+  simple: {
+    label: "Simple",
+    hint: "A plain list. No boxes.",
+    checks: false,
+    emoji: "📋",
+    accent: "#8E98AB", // slate
+  },
 };
 
 export interface ListItem {

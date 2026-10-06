@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Lists
 - Package: com.stellartimelock.lists
-- Current version: 1.0.0 (versionCode 1)
+- Current version: 1.1.0 (versionCode 2)
 - Stack: Expo / React Native
 - Signing: shared existing keystore with sibling apps. Never generate a new keystore. Never change the package id.
 - Isaac renamed this app twice (Tasks, then Lists). Do not create a TODO or TASKS repo.
@@ -32,8 +32,10 @@ If the chosen folder still has an old `StellarOS.os` and this app has no lists y
 - Seed stays in memory only. Biometrics may cache only the derived key, never the seed.
 - No device-bound encryption.
 - The seed comes from the StellarTimeLock wallet `PICK_KEY` (`com.stellartimelock`, action `com.stellartimelock.wallet.action.PICK_KEY`).
-- New users must be able to start with **Create a new key** or **I already have a seed**.
-- Current save-setup screen: Isaac picks a folder, then can fill a seed with **From StellarTimeLock** or **Paste from clipboard**. The gate only requires a folder.
+- New users can **Create a new key** (generates random S… seed, must acknowledge backup) or **I already have a seed** (type S… or enter 12/24-word BIP-39 recovery phrase).
+- Login is never skippable. The gate requires both folder and seed in session.
+- Save-setup is a two-step wizard: Step 1 = folder, Step 2 = key. Neither step can be skipped.
+- Settings screen (accessible via gear icon on home): change save folder, re-enter/replace seed, app version.
 
 ## Reset
 - A reset requires typing `RESET`.
@@ -56,9 +58,10 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 - Body copy is 20sp / 28 line-height and wraps inside its box (`flexShrink: 1`).
 
 ## Screens on main
-- Boot: folder ready → lists, else save-setup.
-- Save setup: pick the shared folder; optional seed fill.
-- Lists: kind chips, list cards, editor for the open list.
+- Boot: folder ready AND seed in session → lists, else save-setup.
+- Save setup: two-step wizard — Step 1 pick folder, Step 2 enter key (never skippable).
+- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear.
+- Settings: change folder, re-enter seed, other apps by dev, app version, sign-out.
 
 ## Phone install
 Phone installs go through FlipSend. Do not ask Isaac to sideload.
