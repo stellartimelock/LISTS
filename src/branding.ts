@@ -1,4 +1,4 @@
 // Universal developer byline. Same pattern as FILES+ Branding.BYLINE.
 export const Branding = {
-  BYLINE: "Lists by StellarTimeLock",
+  BYLINE: "Mega List by StellarTimeLock",
 } as const;

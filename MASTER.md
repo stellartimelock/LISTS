@@ -1,21 +1,21 @@
-# Lists — Master Reference
+# Mega List — Master Reference
 
 Read this before doing anything in this repo. Update it in the same PR when a decision changes. Cross-app context: STL_CORE/MASTER_ALL.md.
 
 ## Identity
 - Repo: stellartimelock/LISTS
-- Display name: Lists
+- Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.1 (versionCode 3)
-- Developer byline: `Lists by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
+- Current version: 1.1.2 (versionCode 4)
+- Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared existing keystore with sibling apps. Never generate a new keystore. Never change the package id.
-- Isaac renamed this app twice (Tasks, then Lists). Do not create a TODO or TASKS repo.
+- Isaac renamed this app Tasks → Lists → Mega List. Do not create a TODO or TASKS repo.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, and simple. Not only to-dos.
 
-Pulled out of Stellar OS (OS task / checklist notes). As of 4 Oct 2026 Isaac said Stellar OS is obsolete. Do not rebuild Stellar OS, do not chase its build failures, and do not put Lists back into it.
+Pulled out of Stellar OS (OS task / checklist notes). As of 4 Oct 2026 Isaac said Stellar OS is obsolete. Do not rebuild Stellar OS, do not chase its build failures, and do not put Mega List back into it.
 
 If the chosen folder still has an old `StellarOS.os` and this app has no lists yet, Home can import those old task notes as checklists. That is leftover import only.
 
@@ -62,7 +62,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 - Boot: folder ready AND seed in session → lists, else save-setup.
 - Save setup: two-step wizard — Step 1 pick folder, Step 2 enter key (never skippable). Byline at the bottom of each step.
 - Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear.
-- Settings: change folder, re-enter seed, other apps by dev, app version, “Lists by StellarTimeLock” byline, sign-out.
+- Settings: change folder, re-enter seed, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install
 Phone installs go through FlipSend. Do not ask Isaac to sideload.

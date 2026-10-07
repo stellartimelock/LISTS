@@ -36,5 +36,5 @@ console.log("body type fit ok");
 
 import { Branding } from "./branding";
 
-assert.equal(Branding.BYLINE, "Lists by StellarTimeLock");
+assert.equal(Branding.BYLINE, "Mega List by StellarTimeLock");
 console.log("branding byline ok");
