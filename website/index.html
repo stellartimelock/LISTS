@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!--
+      Mega List public site.
+      Deploy target: Cloudflare Pages (or Pages-like) for https://megalist.stellartimelock.com
+      Accounts owns DNS / Pages wiring. Static files only — no build, no tracking, no paid APIs.
+    -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mega List — several kinds of lists, on your device</title>
+    <meta
+      name="description"
+      content="Mega List by StellarTimeLock. Checklist, packing, ranked, numbered, and simple lists — not only to-dos. Unlock with a seed. Saves in a folder on your device."
+    />
+    <link rel="canonical" href="https://megalist.stellartimelock.com/" />
+    <link rel="icon" href="icon.png" type="image/png" />
+    <meta name="theme-color" content="#07060F" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mega List" />
+    <meta property="og:title" content="Mega List — several kinds of lists, on your device" />
+    <meta
+      property="og:description"
+      content="Checklist, packing, ranked, numbered, and simple lists. Seed unlock. Saves on a folder you pick. No paid APIs."
+    />
+    <meta property="og:url" content="https://megalist.stellartimelock.com/" />
+    <meta property="og:image" content="https://megalist.stellartimelock.com/icon.png" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Mega List" />
+    <meta
+      name="twitter:description"
+      content="Several kinds of lists. Seed unlock. Saves on your device. Mega List by StellarTimeLock."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="stars" aria-hidden="true"></div>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="wrap site-header">
+      <a class="brand" href="/">
+        <img src="icon.png" alt="" width="40" height="40" />
+        Mega List
+      </a>
+      <nav aria-label="Page">
+        <a href="#kinds">Kinds</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">On your device</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="wrap hero">
+        <p class="eyebrow">Phone app · Deep Space</p>
+        <h1>Mega List</h1>
+        <p class="lede">
+          Several kinds of lists — checklist, packing, ranked, numbered, and simple.
+          Not only to-dos.
+        </p>
+        <p class="byline">Mega List by StellarTimeLock</p>
+        <div class="actions">
+          <a class="btn btn-gold" href="#kinds">See the list kinds</a>
+          <a class="btn btn-ghost" href="#privacy">How saving works</a>
+        </div>
+        <p class="note">
+          Temporary home:
+          <a href="https://megalist.stellartimelock.com">megalist.stellartimelock.com</a>.
+          Phone installs go through FlipSend. This page has no store buttons and no APK.
+        </p>
+      </section>
+
+      <section class="wrap" id="kinds">
+        <p class="eyebrow section-kicker">Five shapes</p>
+        <h2>Pick the list that fits the job</h2>
+        <p>
+          Same editor, different manners. Kind chips carry a color and an emoji so a packing
+          list never looks like a ranking.
+        </p>
+        <ul class="kinds">
+          <li class="kind kind-checklist">
+            <span class="mark" aria-hidden="true">✅</span>
+            <h3>Checklist</h3>
+            <p>Check items off as you go.</p>
+          </li>
+          <li class="kind kind-packing">
+            <span class="mark" aria-hidden="true">🧳</span>
+            <h3>Packing</h3>
+            <p>What to bring. Check when packed.</p>
+          </li>
+          <li class="kind kind-ranked">
+            <span class="mark" aria-hidden="true">🏆</span>
+            <h3>Ranked</h3>
+            <p>Best first. Change the order as you go.</p>
+          </li>
+          <li class="kind kind-numbered">
+            <span class="mark" aria-hidden="true">🔢</span>
+            <h3>Numbered</h3>
+            <p>Steps in order.</p>
+          </li>
+          <li class="kind kind-simple">
+            <span class="mark" aria-hidden="true">📋</span>
+            <h3>Simple</h3>
+            <p>A plain list. No boxes.</p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="wrap" id="features">
+        <p class="eyebrow section-kicker">In the app</p>
+        <h2>Built for the phone you already use</h2>
+        <ul class="features">
+          <li>
+            <strong>Kind chips that wrap.</strong>
+            Start a checklist, a packing list, a ranking, numbered steps, or a simple list
+            without scrolling sideways.
+          </li>
+          <li>
+            <strong>Editor on the device.</strong>
+            Open a card, add lines, check them off, reorder a ranking. Body type stays large
+            enough to read.
+          </li>
+          <li>
+            <strong>Seed unlock.</strong>
+            The gate needs a folder and a seed in session. Use the StellarTimeLock wallet,
+            type an S… seed, or enter a 12/24-word phrase. Login is not skippable.
+          </li>
+          <li>
+            <strong>Folder you pick.</strong>
+            Lists write as plain JSON under the save folder you choose
+            (<code>OS/Lists/lists</code>). Nothing is sent to a Mega List cloud.
+          </li>
+          <li>
+            <strong>No paid APIs.</strong>
+            No maps keys, no analytics vendors, no account server on this site.
+          </li>
+        </ul>
+      </section>
+
+      <section class="wrap" id="privacy">
+        <p class="eyebrow section-kicker">Local save</p>
+        <h2>Your lists stay on the folder you chose</h2>
+        <div class="privacy-panel">
+          <p>
+            Mega List unlocks with a seed that stays in memory for the session. The app
+            remembers only the folder URI — not the seed.
+          </p>
+          <p>
+            Writes go to that folder as plain JSON, with a temp file and a verify step
+            before the live file is replaced. There is no device-bound encryption and no
+            paid backend.
+          </p>
+          <p>
+            This website does not set cookies, does not run trackers, and does not call
+            paid APIs.
+            <a href="privacy.html">Short privacy note</a>.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap site-footer">
+      <p>Mega List by StellarTimeLock</p>
+      <p>
+        Temporary public URL:
+        <a href="https://megalist.stellartimelock.com">https://megalist.stellartimelock.com</a>
+      </p>
+      <p><a href="privacy.html">Privacy</a></p>
+    </footer>
+  </body>
+</html>

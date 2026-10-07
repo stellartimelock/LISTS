@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <!--
+      Mega List public site.
+      Deploy target: Cloudflare Pages (or Pages-like) for https://megalist.stellartimelock.com
+      Accounts owns DNS / Pages wiring.
+    -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy — Mega List</title>
+    <meta
+      name="description"
+      content="Mega List saves lists on a folder you pick. This site has no tracking."
+    />
+    <link rel="canonical" href="https://megalist.stellartimelock.com/privacy.html" />
+    <link rel="icon" href="icon.png" type="image/png" />
+    <meta name="theme-color" content="#07060F" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Privacy — Mega List" />
+    <meta property="og:url" content="https://megalist.stellartimelock.com/privacy.html" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="stars" aria-hidden="true"></div>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="wrap site-header">
+      <a class="brand" href="/">
+        <img src="icon.png" alt="" width="40" height="40" />
+        Mega List
+      </a>
+      <nav aria-label="Page">
+        <a href="/">Home</a>
+      </nav>
+    </header>
+
+    <main id="main" class="wrap page">
+      <p class="eyebrow">Plain note</p>
+      <h1>Privacy</h1>
+      <p>
+        This website is a static page. It does not set cookies, does not run analytics,
+        and does not call paid APIs.
+      </p>
+      <p>
+        The Mega List app unlocks with a seed kept in memory for the session. Lists save
+        as plain JSON in the folder you pick on the device. The app stores the folder URI
+        in app-private storage. It does not open a Mega List cloud account.
+      </p>
+      <p>
+        Phone installs go through FlipSend. Mega List by StellarTimeLock.
+      </p>
+    </main>
+
+    <footer class="wrap site-footer">
+      <p><a href="/">Back to Mega List</a></p>
+      <p>https://megalist.stellartimelock.com</p>
+    </footer>
+  </body>
+</html>
