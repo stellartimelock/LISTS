@@ -12,6 +12,13 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Signing: shared existing keystore with sibling apps. Never generate a new keystore. Never change the package id.
 - Isaac renamed this app Tasks → Lists → Mega List. Do not create a TODO or TASKS repo.
 
+## Domain
+- Public site (now): https://megalist.stellartimelock.com
+- Temporary home is that stellartimelock.com subdomain. Site files live in `website/` (static HTML/CSS). Accounts owns Cloudflare DNS / Pages wiring once the files exist.
+- Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
+- Future .app: pending Isaac pick among available alternatives. Do not claim a .app is bought.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.2 unless the change is more than docs/site.
+
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, and simple. Not only to-dos.
 
