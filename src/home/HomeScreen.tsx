@@ -111,7 +111,7 @@ export default function ListsScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.title}>🌌 Lists</Text>
+            <Text style={styles.title}>🌌 Mega List</Text>
             <Text style={styles.lead}>Not only to-dos.</Text>
           </View>
           <Pressable

@@ -237,7 +237,7 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>About</Text>
           <Text style={styles.body}>{Branding.BYLINE}</Text>
-          <Text style={styles.body}>Lists v{version}</Text>
+          <Text style={styles.body}>Mega List v{version}</Text>
           <Text style={styles.meta}>com.stellartimelock.lists</Text>
         </View>
 
