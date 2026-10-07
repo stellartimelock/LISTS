@@ -15,7 +15,9 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 ## Domain
 - Temporary public URL (only): https://megalist.stellartimelock.com
 - Isaac skipped a .app pick. Do not buy a domain. Do not recommend or claim any .app as ours.
-- Site files live in `website/` (static HTML/CSS). Accounts owns Cloudflare DNS / Pages wiring once the files exist.
+- Site files live in `website/` (static HTML/CSS) on main.
+- Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
+- Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
 - Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.2 unless the change is more than docs/site.
 
