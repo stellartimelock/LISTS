@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.2 (versionCode 4)
+- Current version: 1.1.3 (versionCode 5)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared existing keystore with sibling apps. Never generate a new keystore. Never change the package id.
@@ -19,14 +19,25 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.2 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.3 unless the change is more than docs/site.
 
 ## Purpose
-Several kinds of lists: checklist, packing, ranked, numbered, and simple. Not only to-dos.
+Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
+
+`numbered` is ordered steps (1. 2. 3.). `numbers` is a quiet signed running-total list. Do not overload `numbered`.
 
 Pulled out of Stellar OS (OS task / checklist notes). As of 4 Oct 2026 Isaac said Stellar OS is obsolete. Do not rebuild Stellar OS, do not chase its build failures, and do not put Mega List back into it.
 
 If the chosen folder still has an old `StellarOS.os` and this app has no lists yet, Home can import those old task notes as checklists. That is leftover import only.
+
+## Decision — hidden numbers mode (1.1.3)
+Quiet list kind `numbers` (home chip: “Numbers”, muted steel accent, ∑). Not casino-branded. No chips/dice chrome.
+
+Each line is stored as item text. The whole trimmed line must parse as a signed number (optional `+`/`-`/`−`, optional `$`, US thousands commas like `1,234.50`). Examples: `+12`, `-5`, `$12`, `+$12.50`. Any other line stays as a note and is ignored by the sum.
+
+Running total = sum of parseable lines. Shown live in the editor and quietly on the list card (`Numbers · +24.50`). Format: signed, two decimals only when needed (`+12`, `−5`, `+12.50`).
+
+Persists as `kind: "numbers"` on `UserList` in `stl_lists_v1`. Old lists unchanged. `numbered` is still “steps in order.”
 
 ## Save
 - Writes go through the shared STL_CORE SaveFolder pattern (`src/save/folder.ts` in this repo).
@@ -70,7 +81,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 ## Screens on main
 - Boot: folder ready AND seed in session → lists, else save-setup.
 - Save setup: two-step wizard — Step 1 pick folder, Step 2 enter key (never skippable). Byline at the bottom of each step.
-- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear.
+- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome.
 - Settings: change folder, re-enter seed, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install

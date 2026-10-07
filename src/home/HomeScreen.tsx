@@ -19,8 +19,11 @@ import { colors, radii, spacing } from "@/src/theme";
 import {
   LIST_KIND_META,
   emptyList,
+  formatSignedTotal,
   importTaskNotes,
   newId,
+  parseNumberLine,
+  sumNumberItems,
   type ListKind,
   type UserList,
 } from "@/src/lists/model";
@@ -37,6 +40,7 @@ function itemEmoji(kind: ListKind, checked: boolean): string {
     case "ranked":    return "⭐";
     case "numbered":  return "▶️";
     case "simple":    return "·";
+    case "numbers":   return "·";
   }
 }
 
@@ -170,7 +174,9 @@ export default function ListsScreen() {
                   <View style={styles.cardTitles}>
                     <Text style={styles.cardTitle}>{list.title}</Text>
                     <Text style={[styles.cardMeta, { color: m.accent }]}>
-                      {m.label} · {list.items.length} item{list.items.length !== 1 ? "s" : ""}
+                      {list.kind === "numbers"
+                        ? `${m.label} · ${formatSignedTotal(sumNumberItems(list.items))}`
+                        : `${m.label} · ${list.items.length} item${list.items.length !== 1 ? "s" : ""}`}
                     </Text>
                   </View>
                   <Pressable
@@ -211,37 +217,66 @@ export default function ListsScreen() {
               </View>
               <Text style={[styles.editorHint, { color: meta.accent }]}>{meta.hint}</Text>
 
-              {open.items.map((item, idx) => (
-                <View key={item.id} style={styles.row}>
-                  {meta.checks ? (
-                    <Pressable
-                      onPress={() =>
-                        patch({
-                          items: open.items.map((row) =>
-                            row.id === item.id ? { ...row, checked: !row.checked } : row,
-                          ),
-                        })
-                      }
-                      style={[styles.check, item.checked && { backgroundColor: meta.accent, borderColor: meta.accent }]}
-                    >
-                      {item.checked ? <Feather name="check" size={13} color={colors.textInverse} /> : null}
-                    </Pressable>
-                  ) : (
-                    <Text style={[styles.num, { color: meta.accent }]}>{idx + 1}.</Text>
-                  )}
-                  <Text style={[styles.itemText, item.checked && styles.done]}>{item.text}</Text>
-                  <Text style={styles.itemEmoji}>{itemEmoji(open.kind, item.checked)}</Text>
-                  <Pressable onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.removeBtn}>
-                    <Feather name="x" size={14} color={colors.textTertiary} />
-                  </Pressable>
+              {open.kind === "numbers" ? (
+                <View style={styles.totalRow} testID="lists-numbers-total">
+                  <Text style={styles.totalLabel}>Total</Text>
+                  <Text style={[styles.totalValue, { color: meta.accent }]}>
+                    {formatSignedTotal(sumNumberItems(open.items))}
+                  </Text>
                 </View>
-              ))}
+              ) : null}
+
+              {open.items.map((item, idx) => {
+                const parsed = open.kind === "numbers" ? parseNumberLine(item.text) : null;
+                const isNote = open.kind === "numbers" && parsed == null;
+                return (
+                  <View key={item.id} style={styles.row}>
+                    {open.kind === "numbers" ? (
+                      <Text style={[styles.num, { color: isNote ? colors.textTertiary : meta.accent }]}>
+                        {isNote ? "·" : (parsed ?? 0) < 0 ? "−" : "+"}
+                      </Text>
+                    ) : meta.checks ? (
+                      <Pressable
+                        onPress={() =>
+                          patch({
+                            items: open.items.map((row) =>
+                              row.id === item.id ? { ...row, checked: !row.checked } : row,
+                            ),
+                          })
+                        }
+                        style={[styles.check, item.checked && { backgroundColor: meta.accent, borderColor: meta.accent }]}
+                      >
+                        {item.checked ? <Feather name="check" size={13} color={colors.textInverse} /> : null}
+                      </Pressable>
+                    ) : (
+                      <Text style={[styles.num, { color: meta.accent }]}>{idx + 1}.</Text>
+                    )}
+                    <Text
+                      style={[
+                        open.kind === "numbers" ? styles.numbersItemText : styles.itemText,
+                        item.checked && styles.done,
+                        isNote && styles.noteText,
+                      ]}
+                    >
+                      {item.text}
+                    </Text>
+                    {open.kind === "numbers" ? (
+                      isNote ? <Text style={styles.noteTag}>note</Text> : null
+                    ) : (
+                      <Text style={styles.itemEmoji}>{itemEmoji(open.kind, item.checked)}</Text>
+                    )}
+                    <Pressable onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.removeBtn}>
+                      <Feather name="x" size={14} color={colors.textTertiary} />
+                    </Pressable>
+                  </View>
+                );
+              })}
 
               <View style={styles.addRow}>
                 <TextInput
                   value={draft}
                   onChangeText={setDraft}
-                  placeholder={`Add to ${open.title}…`}
+                  placeholder={open.kind === "numbers" ? "+12 or −5…" : `Add to ${open.title}…`}
                   placeholderTextColor={colors.textTertiary}
                   style={[styles.field, { borderColor: meta.accent + "44" }]}
                   onSubmitEditing={addItem}
@@ -351,6 +386,16 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
   },
   editorHint: { fontSize: 13, fontWeight: "600" },
+  totalRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  totalLabel: { color: colors.textTertiary, fontSize: 14, fontWeight: "700", letterSpacing: 0.4 },
+  totalValue: { fontSize: 20, lineHeight: 28, fontWeight: "800", fontVariant: ["tabular-nums"] },
 
   row: {
     flexDirection: "row",
@@ -371,6 +416,9 @@ const styles = StyleSheet.create({
   },
   num: { fontWeight: "800", minWidth: 28, fontSize: 16, lineHeight: 24, flexShrink: 0 },
   itemText: { color: colors.text, fontSize: 16, lineHeight: 24, flex: 1, flexShrink: 1 },
+  numbersItemText: { color: colors.text, fontSize: 20, lineHeight: 28, flex: 1, flexShrink: 1 },
+  noteText: { color: colors.textTertiary },
+  noteTag: { color: colors.textTertiary, fontSize: 11, fontWeight: "700", marginTop: 6, flexShrink: 0 },
   itemEmoji: { fontSize: 14, marginTop: 4, flexShrink: 0 },
   done: { textDecorationLine: "line-through", color: colors.textTertiary },
   removeBtn: { padding: 4, marginTop: 2 },

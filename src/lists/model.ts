@@ -1,6 +1,7 @@
 // Lists pulled from OS task checklist notes. Several list kinds, not only to-dos.
+// `numbered` = ordered steps. `numbers` = quiet signed running total. Do not mix them.
 
-export type ListKind = "checklist" | "packing" | "ranked" | "numbered" | "simple";
+export type ListKind = "checklist" | "packing" | "ranked" | "numbered" | "simple" | "numbers";
 
 export interface ListKindMeta {
   label: string;
@@ -47,7 +48,69 @@ export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
     emoji: "📋",
     accent: "#8E98AB", // slate
   },
+  numbers: {
+    label: "Numbers",
+    hint: "Running total. + wins, − losses.",
+    checks: false,
+    emoji: "∑",
+    accent: "#6F7B8C", // muted steel — quiet, not casino
+  },
 };
+
+/** Unicode minus used in totals and the numbers hint. */
+export const SIGNED_MINUS = "\u2212";
+
+/**
+ * Parse one list line as a signed number.
+ * Whole trimmed line must be the number (optional +/−, optional $, US thousands commas).
+ * Examples: `+12`, `-5`, `1,234.50`, `$12`, `+$12.50`.
+ * Anything else is a note and is ignored by the running total.
+ */
+export function parseNumberLine(text: string): number | null {
+  if (typeof text !== "string") return null;
+  const s = text
+    .trim()
+    .replace(/[\u2212\u2013\u2014]/g, "-")
+    .replace(/\s+/g, "")
+    .replace(/\$/g, "");
+  if (!s) return null;
+  if (!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d*)?$/.test(s)) return null;
+  const bare = s.replace(/^[+-]/, "");
+  if (!bare || bare === ".") return null;
+  const n = Number(s.replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+
+export function sumNumberItems(items: readonly { text: string }[]): number {
+  let total = 0;
+  for (const item of items) {
+    const n = parseNumberLine(item.text);
+    if (n != null) total += n;
+  }
+  return total;
+}
+
+function isWholeNumber(n: number): boolean {
+  return Number.isFinite(n) && Math.abs(n - Math.round(n)) < 1e-9;
+}
+
+function groupInt(intStr: string): string {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/** Signed total: `+12`, `−5`, `0`; two decimals only when needed (`+12.50`). */
+export function formatSignedTotal(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs < 1e-9) return "0";
+  const body = isWholeNumber(abs)
+    ? groupInt(String(Math.round(abs)))
+    : (() => {
+        const [intPart, dec] = abs.toFixed(2).split(".");
+        return `${groupInt(intPart)}.${dec}`;
+      })();
+  return n < 0 ? `${SIGNED_MINUS}${body}` : `+${body}`;
+}
 
 export interface ListItem {
   id: string;
