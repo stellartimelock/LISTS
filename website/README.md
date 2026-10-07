@@ -10,6 +10,6 @@ Static landing files for **https://megalist.stellartimelock.com**.
 
 ## Rules
 
-- Canonical URL is https://megalist.stellartimelock.com
+- Temporary public URL (only): https://megalist.stellartimelock.com
 - No tracking, no paid APIs, no store / APK binaries.
-- Do not use megalist.app (third-party German site; not ours). Future .app is pending Isaac.
+- Do not buy or claim a .app. megalist.app is a third-party German site and is not ours.
