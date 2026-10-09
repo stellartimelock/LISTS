@@ -5,6 +5,12 @@
 import * as FileSystem from "expo-file-system/legacy";
 import { Platform } from "react-native";
 
+import { getSessionKeep } from "@/src/native/session-keep";
+import { planBackupBeforeWrite } from "@/src/save/backup";
+import {
+  SUGGESTED_SAVE_FOLDER,
+  suggestedTreeDocumentUri,
+} from "@/src/save/folder-permission";
 import { OverwriteNeedsConfirm, assessOverwrite } from "@/src/save/overwrite";
 
 const MIME = "application/octet-stream";
@@ -125,10 +131,15 @@ export function labelForFolderUri(uri: string | null | undefined): string | null
 
 export async function pickFolder(): Promise<string | null> {
   if (Platform.OS !== "android") return null;
+  const native = getSessionKeep();
+  if (native) {
+    const uri = await native.pickSaveTree(SUGGESTED_SAVE_FOLDER);
+    return uri || null;
+  }
   const api = saf();
   if (!api) return null;
   try {
-    const res = await api.requestDirectoryPermissionsAsync();
+    const res = await api.requestDirectoryPermissionsAsync(suggestedTreeDocumentUri());
     if (res.granted && res.directoryUri) return res.directoryUri;
     return null;
   } catch {
@@ -174,15 +185,38 @@ export async function writeLive(
   if (!assessment.allow && !opts?.confirm) {
     throw new OverwriteNeedsConfirm(assessment);
   }
-  const tmpName = `${config.fileName}.tmp`;
-  const tmpUri = await ensureFile(dir, tmpName);
-  await FileSystem.writeAsStringAsync(tmpUri, text);
-  const written = await readUri(tmpUri);
-  if (written !== text) throw new Error("Save check failed — the temp file did not match.");
-  const liveUri = await ensureFile(dir, config.fileName);
-  await FileSystem.writeAsStringAsync(liveUri, text);
-  const live = await readUri(liveUri);
-  if (live !== text) throw new Error("Save check failed — the live file did not match.");
+  const plan = planBackupBeforeWrite(config.fileName, current, text);
+  if (plan.backup) {
+    const bakUri = await ensureFile(dir, plan.backup.name);
+    await FileSystem.writeAsStringAsync(bakUri, plan.backup.body);
+    const copied = await readUri(bakUri);
+    if (copied !== plan.backup.body) {
+      throw new Error("Backup check failed — the previous save was not copied.");
+    }
+  }
+  try {
+    const tmpName = `${config.fileName}.tmp`;
+    const tmpUri = await ensureFile(dir, tmpName);
+    await FileSystem.writeAsStringAsync(tmpUri, text);
+    const written = await readUri(tmpUri);
+    if (written !== text) throw new Error("Save check failed — the temp file did not match.");
+    const liveUri = await ensureFile(dir, config.fileName);
+    await FileSystem.writeAsStringAsync(liveUri, text);
+    const live = await readUri(liveUri);
+    if (live !== text) throw new Error("Save check failed — the live file did not match.");
+  } catch (error) {
+    if (plan.backup) {
+      const liveUri = await findNamed(dir, config.fileName, "file");
+      if (liveUri) {
+        try {
+          await FileSystem.writeAsStringAsync(liveUri, plan.backup.body);
+        } catch {
+          /* the thrown error is the failed write */
+        }
+      }
+    }
+    throw error;
+  }
 }
 
 /** Look for StellarOS.os near the picked folder so we can import old records. */

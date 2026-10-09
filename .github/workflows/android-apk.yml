@@ -149,9 +149,17 @@ jobs:
           if [ "$KS_PASS" != "android" ] || [ "$KEY_ALIAS" != "androiddebugkey" ]; then
             echo "::error::Keystore must use alias androiddebugkey and password android (AGP debug default)."; exit 1
           fi
-          KS_SHA=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass "$KS_PASS" -alias "$KEY_ALIAS" \
-                   | awk -F': ' '/SHA256:/ && !f {print $2; f=1}' | tr -d ': ' | tr 'A-F' 'a-f')
+          KS_LIST=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass "$KS_PASS" -alias "$KEY_ALIAS")
+          KS_SHA=$(echo "$KS_LIST" | awk -F': ' '/SHA256:/ && !f {print $2; f=1}' | tr -d ': ' | tr 'A-F' 'a-f')
+          KS_SHA1=$(echo "$KS_LIST" | awk -F': ' '/SHA1:/ && !f {print $2; f=1}' | tr -d ': ' | tr 'A-F' 'a-f')
           echo "Keystore cert SHA-256: $KS_SHA"
+          echo "Keystore cert SHA-1: $KS_SHA1"
+          # House key only. Never generate a keystore in this repo.
+          HOUSE=$(echo "$KS_SHA $KS_SHA1" | tr -d ': ' | tr 'A-F' 'a-f')
+          case "$HOUSE" in
+            *fac61745*) ;;
+            *) echo "::error::Refusing to sign: certificate is not the house key fac61745. Do not generate a new keystore."; exit 1 ;;
+          esac
           if [ -n "$EXPECTED_SHA256" ] && [ "$KS_SHA" != "$(echo "$EXPECTED_SHA256" | tr -d ': ' | tr 'A-F' 'a-f')" ]; then
             echo "::error::Keystore secret does not match ANDROID_SIGNING_CERT_SHA256"; exit 1
           fi

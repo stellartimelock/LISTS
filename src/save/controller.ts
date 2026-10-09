@@ -1,8 +1,8 @@
-// Boot the save folder. Folder URI is the only thing kept in app-private storage.
+// Boot the save folder. The URI is kept only after a read+write persistable grant,
+// and only while persistedUriPermissions still lists it.
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
-
-const FOLDER_KEY = "stl_save_folder_uri";
+import { androidFolderStore } from "@/src/save/folder-store";
+import { commitPersistedFolder, validateStoredFolder } from "@/src/save/folder-permission";
 
 export type SavePhase = "needs-folder" | "ready";
 
@@ -33,10 +33,10 @@ export function subscribeSave(listener: Listener): () => void {
 
 export async function bootSave(): Promise<SaveState> {
   try {
-    const folderUri = await AsyncStorage.getItem(FOLDER_KEY);
-    state = folderUri
-      ? { phase: "ready", folderUri }
-      : { phase: "needs-folder", folderUri: null };
+    const check = await validateStoredFolder(androidFolderStore());
+    state = check.needsPrompt
+      ? { phase: "needs-folder", folderUri: null }
+      : { phase: "ready", folderUri: check.uri };
   } catch {
     state = { phase: "needs-folder", folderUri: null };
   }
@@ -45,7 +45,7 @@ export async function bootSave(): Promise<SaveState> {
 }
 
 export async function adoptFolder(folderUri: string): Promise<void> {
-  await AsyncStorage.setItem(FOLDER_KEY, folderUri);
+  await commitPersistedFolder(androidFolderStore(), folderUri);
   state = { phase: "ready", folderUri };
   emit();
 }

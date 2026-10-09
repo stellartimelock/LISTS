@@ -78,3 +78,10 @@ import { Branding } from "./branding";
 
 assert.equal(Branding.BYLINE, "Mega List by StellarTimeLock");
 console.log("branding byline ok");
+
+import { runPersistenceTests } from "./persistence-tests";
+
+runPersistenceTests().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

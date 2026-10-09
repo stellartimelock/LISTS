@@ -1,6 +1,7 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -14,11 +15,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 
 import { mnemonicToStellarSeed } from "@/src/auth/bip39";
+import { storeDerivedKey } from "@/src/auth/keystore-unlock";
 import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
+import { SeedField } from "@/src/auth/SeedField";
 import { clearSessionSeed, setSessionSeed } from "@/src/auth/seed-memory";
+import { getLockPolicy, setLockPolicy } from "@/src/auth/session-runtime";
+import { LOCK_POLICY_KEY, serializeLockPolicy, type LockMode } from "@/src/auth/session-lock";
 import { isValidSecretSeed } from "@/src/auth/stellar-secret";
-import { adoptFolder } from "@/src/save/controller";
+import { androidKeystorePort, deleteWrappedKey } from "@/src/native/session-keep";
+import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
+import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
 import { Branding } from "@/src/branding";
 import { colors, radii, spacing } from "@/src/theme";
 import { hydrateStorage } from "@/src/utils/storage";
@@ -48,6 +55,13 @@ export default function SettingsScreen() {
   const [seedBusy, setSeedBusy] = useState<"wallet" | "derive" | null>(null);
   const [seedMsg, setSeedMsg] = useState<string | null>(null);
   const [walletInstalled, setWalletInstalled] = useState<boolean | null>(null);
+  const [lockMode, setLockMode] = useState<LockMode>(getLockPolicy().mode);
+
+  useEffect(() => {
+    const saved = getSaveState();
+    if (saved.folderUri) setFolderLabel(labelForFolderUri(saved.folderUri));
+    setLockMode(getLockPolicy().mode);
+  }, []);
 
   const version =
     Constants.expoConfig?.version ?? (Constants as { manifest?: { version?: string } }).manifest?.version ?? "—";
@@ -76,8 +90,13 @@ export default function SettingsScreen() {
     setSeedMsg(null);
   };
 
-  const applySeed = (seed: string) => {
+  const applySeed = async (seed: string) => {
     setSessionSeed(seed);
+    try {
+      await storeDerivedKey(seed, androidKeystorePort());
+    } catch {
+      // The visit stays unlocked in memory when the device prompt is dismissed.
+    }
     setSeedMsg("Key updated.");
     setShowSeedEntry(false);
     setSeedInput("");
@@ -119,8 +138,15 @@ export default function SettingsScreen() {
     }
   };
 
+  const chooseLock = async (mode: LockMode) => {
+    setLockMode(mode);
+    setLockPolicy(mode);
+    await AsyncStorage.setItem(LOCK_POLICY_KEY, serializeLockPolicy(mode));
+  };
+
   const signOut = () => {
     clearSessionSeed();
+    void deleteWrappedKey();
     router.replace("/");
   };
 
@@ -138,8 +164,9 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Save folder</Text>
           {folderLabel ? <Text style={styles.meta}>{folderLabel}</Text> : null}
+          <Text style={styles.meta}>Suggested: {SUGGESTED_SAVE_FOLDER}</Text>
           {folderMsg ? (
-            <Text style={[styles.meta, { color: folderMsg.startsWith("F") || folderMsg.startsWith("No") ? colors.danger : colors.success }]}>
+            <Text style={[styles.meta, { color: folderMsg === "Folder updated." ? colors.success : colors.gold }]}>
               {folderMsg}
             </Text>
           ) : null}
@@ -152,9 +179,11 @@ export default function SettingsScreen() {
         {/* Seed */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Stellar key</Text>
-          <Text style={styles.body}>The key stays in memory only. Re-enter it here to replace it.</Text>
+          <Text style={styles.body}>
+            The seed is never saved. Re-enter it here to replace the keystore-wrapped derived key.
+          </Text>
           {seedMsg ? (
-            <Text style={[styles.meta, { color: seedMsg === "Key updated." ? colors.success : colors.danger }]}>
+            <Text style={[styles.meta, { color: seedMsg === "Key updated." ? colors.success : colors.gold }]}>
               {seedMsg}
             </Text>
           ) : null}
@@ -171,14 +200,13 @@ export default function SettingsScreen() {
               </View>
               {seedTab === "seed" ? (
                 <>
-                  <TextInput
+                  <SeedField
                     value={seedInput}
                     onChangeText={setSeedInput}
                     placeholder="S… (56 chars)"
                     placeholderTextColor={colors.textTertiary}
                     style={styles.field}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
+                    testID="settings-seed-input"
                   />
                   <Pressable onPress={enterSeed} disabled={!seedInput.trim() || !!seedBusy} style={[styles.btn, (!seedInput.trim() || !!seedBusy) && styles.btnDisabled]}>
                     <Text style={styles.btnText}>Use this seed</Text>
@@ -217,6 +245,21 @@ export default function SettingsScreen() {
               <Text style={styles.rowBtnText}>Re-enter / replace key</Text>
             </Pressable>
           )}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Stay unlocked</Text>
+          <Text style={styles.body}>
+            While Mega List is open the key stays in memory. After you leave, ask again on the option you pick.
+          </Text>
+          <Pressable onPress={() => void chooseLock("timeout")} style={styles.rowBtn} testID="settings-lock-timeout">
+            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={16} color={colors.teal} />
+            <Text style={styles.rowBtnText}>15 minutes in background</Text>
+          </Pressable>
+          <Pressable onPress={() => void chooseLock("until-lock")} style={styles.rowBtn} testID="settings-lock-until">
+            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={16} color={colors.teal} />
+            <Text style={styles.rowBtnText}>Until the phone locks</Text>
+          </Pressable>
         </View>
 
         {/* Other apps */}
