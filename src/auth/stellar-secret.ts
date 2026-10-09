@@ -81,19 +81,25 @@ export function secretSeedRaw(raw: string): Uint8Array | null {
   }
 }
 
-/** Generate a Stellar-compatible secret seed (S…, 56 chars). */
-export async function generateSecretSeed(): Promise<string> {
-  const Crypto = await import("expo-crypto");
-  const seed = await Crypto.getRandomBytesAsync(32);
+/** Encode a 32-byte ed25519 seed as a Stellar secret (S…, 56 chars). */
+export function encodeSecretSeed(raw: Uint8Array): string {
+  if (raw.length !== 32) throw new Error("secret seed must be 32 bytes");
   const payload = new Uint8Array(33);
   payload[0] = VERSION_SEED;
-  payload.set(seed, 1);
+  payload.set(raw, 1);
   const checksum = crc16xmodem(payload);
   const full = new Uint8Array(35);
   full.set(payload, 0);
   full[33] = checksum & 0xff;
   full[34] = (checksum >>> 8) & 0xff;
   return base32Encode(full);
+}
+
+/** Generate a Stellar-compatible secret seed (S…, 56 chars). */
+export async function generateSecretSeed(): Promise<string> {
+  const Crypto = await import("expo-crypto");
+  const seed = await Crypto.getRandomBytesAsync(32);
+  return encodeSecretSeed(seed);
 }
 
 function crc16xmodem(bytes: Uint8Array): number {

@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -13,12 +13,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { mnemonicToStellarSeed } from "@/src/auth/bip39";
+import { storeDerivedKey, unlockWithStoredKey } from "@/src/auth/keystore-unlock";
 import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
-import { setSessionSeed } from "@/src/auth/seed-memory";
+import { SeedField } from "@/src/auth/SeedField";
+import { isAuthUnlocked, setSessionSeed } from "@/src/auth/seed-memory";
 import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { Branding } from "@/src/branding";
-import { adoptFolder } from "@/src/save/controller";
+import { androidKeystorePort, hasWrappedKey } from "@/src/native/session-keep";
+import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
+import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
 import { colors, radii, spacing } from "@/src/theme";
 import { hydrateStorage } from "@/src/utils/storage";
 
@@ -46,6 +50,27 @@ export default function SaveSetupScreen() {
   const [walletInstalled, setWalletInstalled] = useState<boolean | null>(null);
   const [generatedSeed, setGeneratedSeed] = useState<string | null>(null);
   const [seedConfirmed, setSeedConfirmed] = useState(false);
+  const [booted, setBooted] = useState(false);
+  const [canBiometric, setCanBiometric] = useState(false);
+  const [bioBusy, setBioBusy] = useState(false);
+
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const saved = getSaveState();
+      if (saved.phase === "ready" && saved.folderUri) {
+        setFolderUri(saved.folderUri);
+        setFolderLabel(labelForFolderUri(saved.folderUri));
+        setStep("key");
+        const wrapped = await hasWrappedKey();
+        if (live && wrapped && !isAuthUnlocked()) setCanBiometric(true);
+      }
+      if (live) setBooted(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const chooseFolder = async () => {
     setFolderBusy(true);
@@ -53,7 +78,7 @@ export default function SaveSetupScreen() {
     try {
       const uri = await pickFolder();
       if (!uri) {
-        setFolderError("Pick the StellarTimeLock folder so this app can write under OS/.");
+        setFolderError(`Choose ${SUGGESTED_SAVE_FOLDER} so this app can keep that folder.`);
         return;
       }
       await adoptFolder(uri);
@@ -73,9 +98,31 @@ export default function SaveSetupScreen() {
     setStep("key");
   };
 
-  const finishWithSeed = (seed: string) => {
+  const finishWithSeed = async (seed: string) => {
     setSessionSeed(seed);
+    try {
+      await storeDerivedKey(seed, androidKeystorePort());
+    } catch {
+      // The visit stays unlocked in memory when the device prompt is dismissed.
+    }
     router.replace("/(app)");
+  };
+
+  const unlockBiometric = async () => {
+    setKeyError(null);
+    setBioBusy(true);
+    try {
+      const ok = await unlockWithStoredKey(androidKeystorePort());
+      if (ok) {
+        router.replace("/(app)");
+        return;
+      }
+      setKeyError("Unlock was cancelled. Enter the seed instead.");
+    } catch (e) {
+      setKeyError(e instanceof Error ? e.message : "Couldn't unlock with the device lock.");
+    } finally {
+      setBioBusy(false);
+    }
   };
 
   // --- Key entry handlers ---
@@ -140,6 +187,16 @@ export default function SaveSetupScreen() {
 
   // ──────────────────────────────────────────────
 
+  if (!booted) {
+    return (
+      <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
+        <View style={styles.boot}>
+          <ActivityIndicator color={colors.teal} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+
   if (step === "folder") {
     return (
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
@@ -150,7 +207,7 @@ export default function SaveSetupScreen() {
           <Feather name="folder" size={32} color={colors.teal} />
           <Text style={styles.title}>Save location</Text>
           <Text style={styles.body}>
-            Choose the shared StellarTimeLock folder. Lists are saved under OS/Lists/lists/.
+            Suggested folder: {SUGGESTED_SAVE_FOLDER}. Lists already in a folder you chose stay where they are.
           </Text>
 
           {folderLabel ? (
@@ -238,8 +295,21 @@ export default function SaveSetupScreen() {
         <Feather name="lock" size={32} color={colors.teal} />
         <Text style={styles.title}>Your Stellar key</Text>
         <Text style={styles.body}>
-          Enter your key — it stays in memory only, never written to disk.
+          The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint or device lock. The seed itself is never saved.
         </Text>
+
+        {canBiometric ? (
+          <Pressable
+            onPress={() => void unlockBiometric()}
+            disabled={bioBusy}
+            style={[styles.btn, bioBusy && styles.btnDisabled]}
+            testID="save-setup-biometric"
+          >
+            {bioBusy
+              ? <ActivityIndicator color={colors.textInverse} />
+              : <Text style={styles.btnText}>Unlock with fingerprint or phone lock</Text>}
+          </Pressable>
+        ) : null}
 
         {/* Tabs */}
         <View style={styles.tabs}>
@@ -258,14 +328,12 @@ export default function SaveSetupScreen() {
 
         {tab === "seed" ? (
           <>
-            <TextInput
+            <SeedField
               value={seedInput}
               onChangeText={setSeedInput}
               placeholder="S…AAAA  (56 characters)"
               placeholderTextColor={colors.textTertiary}
               style={styles.field}
-              autoCapitalize="characters"
-              autoCorrect={false}
               testID="save-setup-seed-input"
             />
             <Pressable
@@ -410,7 +478,8 @@ const styles = StyleSheet.create({
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { color: colors.textTertiary, fontSize: 14 },
 
-  error: { color: colors.danger, fontSize: 15, lineHeight: 22, flexShrink: 1 },
+  boot: { flex: 1, alignItems: "center", justifyContent: "center" },
+  error: { color: colors.gold, fontSize: 15, lineHeight: 22, flexShrink: 1 },
 
   linkBtn: { alignItems: "center", paddingVertical: 8 },
   linkText: { color: colors.textTertiary, fontSize: 15 },
