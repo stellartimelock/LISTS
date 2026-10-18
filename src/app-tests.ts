@@ -79,6 +79,86 @@ import { Branding } from "./branding";
 assert.equal(Branding.BYLINE, "Mega List by StellarTimeLock");
 console.log("branding byline ok");
 
+import { outcomeFromWalletPick } from "./auth/wallet-key-picker";
+import {
+  formatAddedMessage,
+  IMPORT_LISTS_INITIAL_FOLDER,
+  mergeImportedLists,
+  parseStellarListsJson,
+} from "./lists/import-lists";
+import type { UserList } from "./lists/model";
+
+const SEED_OK = "SADQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQOBYHA4DQP54X";
+const cancelled = outcomeFromWalletPick({ resultCode: 0, requestId: "a", extra: { requestId: "a" } });
+assert.equal(cancelled.status, "cancelled");
+const walletErr = outcomeFromWalletPick({
+  resultCode: 0,
+  requestId: "a",
+  extra: { requestId: "a", error: "Wallet refused that key." },
+});
+assert.equal(walletErr.status, "error");
+if (walletErr.status === "error") assert.equal(walletErr.message, "Wallet refused that key.");
+const mismatch = outcomeFromWalletPick({
+  resultCode: -1,
+  requestId: "sent",
+  extra: { requestId: "other", secret: SEED_OK },
+});
+assert.equal(mismatch.status, "error");
+const pickedOk = outcomeFromWalletPick({
+  resultCode: -1,
+  requestId: "sent",
+  extra: { requestId: "sent", secret: SEED_OK },
+});
+assert.equal(pickedOk.status, "ok");
+if (pickedOk.status === "ok") assert.equal(pickedOk.secretSeed, SEED_OK);
+console.log("wallet pick requestId/error ok");
+
+function sampleList(id: string, items: number): UserList {
+  return {
+    id,
+    title: id,
+    kind: "simple",
+    createdAt: 1,
+    updatedAt: 1,
+    items: Array.from({ length: items }, (_, i) => ({ id: `${id}_i${i}`, text: `${id}-${i}`, checked: false })),
+  };
+}
+
+const existing = [sampleList("keep", 2), sampleList("dup", 1)];
+const incoming = [sampleList("dup", 9), sampleList("new", 3), sampleList("new", 3)];
+const merged = mergeImportedLists(existing, incoming);
+assert.equal(merged.addedLists, 1);
+assert.equal(merged.addedItems, 3);
+assert.equal(merged.lists.length, 3);
+assert.equal(merged.lists[0], existing[0]);
+assert.equal(merged.lists[1], existing[1]);
+assert.equal(merged.lists[1]!.items.length, 1);
+assert.equal(merged.lists[2]!.id, "new");
+const again = mergeImportedLists(merged.lists, incoming);
+assert.equal(again.addedLists, 0);
+assert.equal(again.addedItems, 0);
+assert.equal(again.lists.length, 3);
+
+const wrapper = parseStellarListsJson(
+  JSON.stringify({
+    format: "stellar-lists",
+    v: 1,
+    writtenAt: 1,
+    entries: { other_key: [{ id: "leave" }], stl_lists_v1: [sampleList("wrap", 2)] },
+  }),
+);
+assert.equal(wrapper.ok, true);
+if (wrapper.ok) assert.equal(wrapper.lists[0]?.id, "wrap");
+const bare = parseStellarListsJson(JSON.stringify([sampleList("bare", 1)]));
+assert.equal(bare.ok, true);
+if (bare.ok) assert.equal(bare.lists[0]?.id, "bare");
+assert.equal(parseStellarListsJson("{not json").ok, false);
+assert.equal(parseStellarListsJson(JSON.stringify({ format: "stellar-lists", entries: {} })).ok, false);
+assert.equal(parseStellarListsJson(JSON.stringify({ foo: 1 })).ok, false);
+assert.equal(formatAddedMessage(2, 5), "Added 2 lists, 5 items");
+assert.equal(IMPORT_LISTS_INITIAL_FOLDER, "StellarTimeLock backups/FlipSend");
+console.log("import lists merge ok");
+
 import { runPersistenceTests } from "./persistence-tests";
 
 runPersistenceTests().catch((err) => {

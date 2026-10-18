@@ -18,8 +18,39 @@ const RESULT_CANCELED = 0;
 
 export type WalletPickerPayload = {
   resultCode?: number;
+  requestId?: string;
   extra?: unknown;
 };
+
+export type WalletPickOutcome =
+  | { status: "ok"; secretSeed: string }
+  | { status: "cancelled" }
+  | { status: "error"; message: string };
+
+function extraString(extra: unknown, key: string): string {
+  if (!extra || typeof extra !== "object") return "";
+  const value = (extra as Record<string, unknown>)[key];
+  return typeof value === "string" ? value : "";
+}
+
+/** Map a PICK_KEY activity result. resultCode 0 with an error extra is an error, not a cancel. */
+export function outcomeFromWalletPick(result: WalletPickerPayload): WalletPickOutcome {
+  const walletError = extraString(result.extra, "error").trim();
+  if (result.resultCode === RESULT_CANCELED) {
+    if (walletError) return { status: "error", message: walletError };
+    return { status: "cancelled" };
+  }
+  const sentId = typeof result.requestId === "string" ? result.requestId : "";
+  const echoedId = extraString(result.extra, "requestId");
+  if (sentId && echoedId !== sentId) {
+    return { status: "error", message: walletError || "StellarTimeLock returned a mismatched request." };
+  }
+  const secretSeed = secretFromWalletPickerResult(result);
+  if (!secretSeed) {
+    return { status: "error", message: walletError || "StellarTimeLock didn't return a secret seed." };
+  }
+  return { status: "ok", secretSeed };
+}
 
 /**
  * The wallet returns requestId, keyId, label, and secret after its own

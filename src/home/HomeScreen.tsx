@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -57,23 +57,26 @@ export default function ListsScreen() {
     void storage.setItem(KEY, next);
   }, []);
 
-  useEffect(() => {
-    let live = true;
-    (async () => {
-      const saved = (await storage.getItem<UserList[]>(KEY, [])) ?? [];
-      let next = Array.isArray(saved) ? saved : [];
-      if (next.length === 0) {
-        const raw = await findOsSave(getSaveState().folderUri ?? "");
-        next = importTaskNotes(parseOsEntries(raw));
-        if (next.length) await storage.setItem(KEY, next);
-      }
-      if (live) {
+  useFocusEffect(
+    useCallback(() => {
+      let live = true;
+      void (async () => {
+        const saved = (await storage.getItem<UserList[]>(KEY, [])) ?? [];
+        let next = Array.isArray(saved) ? saved : [];
+        if (next.length === 0) {
+          const raw = await findOsSave(getSaveState().folderUri ?? "");
+          next = importTaskNotes(parseOsEntries(raw));
+          if (next.length) await storage.setItem(KEY, next);
+        }
+        if (!live) return;
         setLists(next);
-        setOpenId(next[0]?.id ?? null);
-      }
-    })();
-    return () => { live = false; };
-  }, []);
+        setOpenId((id) => (id && next.some((list) => list.id === id) ? id : next[0]?.id ?? null));
+      })();
+      return () => {
+        live = false;
+      };
+    }, []),
+  );
 
   const open = lists.find((list) => list.id === openId) ?? null;
   const meta = open ? LIST_KIND_META[open.kind] : null;

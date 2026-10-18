@@ -2,7 +2,7 @@
   "expo": {
     "name": "Mega List",
     "slug": "lists",
-    "version": "1.1.4",
+    "version": "1.1.5",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "lists",
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.stellartimelock.lists",
-      "versionCode": 6,
+      "versionCode": 7,
       "allowBackup": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {

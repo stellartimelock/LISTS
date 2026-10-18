@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.4 (versionCode 6, iOS buildNumber 6)
+- Current version: 1.1.5 (versionCode 7, iOS buildNumber 6)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.4 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.5 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -51,8 +51,19 @@ Root cause: Android 12+ finishes the root activity on back (Expo's `invokeDefaul
 - List JSON stays plain. No device-bound encryption of the save.
 - Root back calls `moveTaskToBack` and does not finish the activity. The derived key stays for the process lifetime.
 - Background lock, chosen in Settings: 15 minutes (default) or until the phone locks. Either one clears the in-memory key only. The keystore wrap remains.
-- Cold start unwraps an Android Keystore AES-GCM copy of the 32-byte derived key with biometric or device credential. The plain seed is never stored. Sign-out deletes the wrap.
+- Cold start unwraps an Android Keystore AES-GCM copy of the 32-byte derived key with BIOMETRIC_STRONG only. No DEVICE_CREDENTIAL / PIN fallback. The plain seed is never stored. Sign-out deletes the wrap.
 - Seed field: `importantForAutofill=yes`, hints `password` and `seed`, stable id `megalist_seed_field`. Clearing the field asks autofill again.
+
+## Decision — unlock, fingerprint, import (1.1.5)
+Unlock is a two-step gate (folder grant, then key). `isStellarTimeLockInstalled()` runs on save-setup mount, including when the folder grant already exists and the screen skips to the key step.
+
+When a wrapped derived key exists, save-setup auto-launches the fingerprint prompt. Fingerprint is BIOMETRIC_STRONG only — no DEVICE_CREDENTIAL / PIN fallback on the prompt or the Keystore key. The wrap uses alias `megalist_derived_wrap_v2` and prefs `megalist_keystore_wrap_v2` so the old credential-allowed key is not reused.
+
+If fingerprint is cancelled or there is no wrap: offer **From StellarTimeLock** (`PICK_KEY`, action `com.stellartimelock.wallet.action.PICK_KEY`, package `com.stellartimelock`, `secret` extra, `PICK_KEY` permission). Paste / recovery phrase is the last option. After a successful seed / phrase / PICK_KEY / create-new unlock, store the wrap automatically. Do not swallow wrap failures; show a short message. Cache only the 32-byte derived key, never the seed.
+
+`PICK_KEY` sends intent extra `requestId` (UUID). The returned `requestId` must match. A wallet `error` extra is shown to the user; resultCode 0 is not treated as a cancel when that extra is present.
+
+Settings has **Import lists**: Android SAF `ACTION_OPEN_DOCUMENT` (JSON / any mime), initial folder hinted to `/sdcard/StellarTimeLock backups/FlipSend/` via `DocumentsContract.EXTRA_INITIAL_URI` when possible. Parses a stellar-lists JSON wrapper `{format,v,writtenAt,entries:{stl_lists_v1:[...]}}` or a bare array of lists. Appends only lists whose id is not already present. Never modifies existing lists. Leaves other `entries` keys alone. Saves through the normal save path (overwrite guard). Shows `Added N lists, M items`. Re-importing the same file adds 0. Invalid files show an error and change nothing.
 
 ## Save
 - Writes go through the shared STL_CORE SaveFolder pattern (`src/save/folder.ts` in this repo).
@@ -65,12 +76,12 @@ Root cause: Android 12+ finishes the root activity on back (Expo's `invokeDefaul
 
 ## Seed
 - The plain seed stays in process memory only and is never written to disk.
-- Biometrics and the device lock unwrap a Keystore-wrapped derived key. They never receive the seed.
+- Fingerprint (BIOMETRIC_STRONG only) unwraps a Keystore-wrapped derived key. It never receives the seed. No PIN / device-credential fallback.
 - The seed comes from the StellarTimeLock wallet `PICK_KEY` (`com.stellartimelock`, action `com.stellartimelock.wallet.action.PICK_KEY`).
 - New users can **Create a new key** (generates random S… seed, must acknowledge backup) or **I already have a seed** (type S… or enter 12/24-word BIP-39 recovery phrase).
 - Login is never skippable. The gate requires a persisted folder and an unlock (in-memory session or keystore).
-- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted), Step 2 = key or device unlock. Neither requirement can be skipped.
-- Settings: change save folder, re-enter/replace seed, 15-minute background lock or until the phone locks, app version, developer byline.
+- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted), Step 2 = fingerprint when a wrap exists, otherwise From StellarTimeLock, then paste/phrase last. Neither requirement can be skipped.
+- Settings: Import lists, change save folder, re-enter/replace seed, 15-minute background lock or until the phone locks, app version, developer byline.
 - Root back moves the task to the background.
 
 ## Reset
@@ -97,10 +108,10 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 - Body copy is 20sp / 28 line-height and wraps inside its box (`flexShrink: 1`).
 
 ## Screens on main
-- Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (device unlock when a keystore wrap exists). Missing grant → folder step.
-- Save setup: two-step wizard — Step 1 pick folder (suggested `StellarTimeLock backups/Mega List`), Step 2 enter key or unlock with the device. Byline at the bottom of each step.
+- Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
+- Save setup: two-step wizard — Step 1 pick folder (suggested `StellarTimeLock backups/Mega List`), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
 - Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app.
-- Settings: change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
+- Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install
 Phone installs go through FlipSend. Do not ask Isaac to sideload.

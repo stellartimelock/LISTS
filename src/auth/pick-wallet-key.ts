@@ -6,20 +6,19 @@ import * as Clipboard from "expo-clipboard";
 import { NativeModules, Platform } from "react-native";
 
 import {
-  secretFromWalletPickerResult,
+  outcomeFromWalletPick,
   takeClipboardText,
+  type WalletPickOutcome,
+  type WalletPickerPayload,
 } from "@/src/auth/wallet-key-picker";
 
-export type WalletPickOutcome =
-  | { status: "ok"; secretSeed: string }
-  | { status: "cancelled" }
-  | { status: "error"; message: string };
+export type { WalletPickOutcome };
 
 type NativeClip = { clearClipboard?: () => Promise<boolean> };
 
 type WalletKeyPickerNative = {
   isInstalled: () => Promise<boolean>;
-  pickKey: () => Promise<{ resultCode?: number; extra?: unknown }>;
+  pickKey: () => Promise<WalletPickerPayload>;
 };
 
 function walletPicker(): WalletKeyPickerNative | null {
@@ -47,7 +46,7 @@ export async function pickSecretFromStellarTimeLock(): Promise<WalletPickOutcome
   if (!picker) {
     return { status: "error", message: "StellarTimeLock isn't installed." };
   }
-  let result: { resultCode?: number; extra?: unknown };
+  let result: WalletPickerPayload;
   try {
     // Native code calls setPackage("com.stellartimelock") and startActivityForResult.
     result = await picker.pickKey();
@@ -58,12 +57,7 @@ export async function pickSecretFromStellarTimeLock(): Promise<WalletPickOutcome
     }
     return { status: "error", message: "StellarTimeLock isn't installed." };
   }
-  if (result.resultCode === 0) return { status: "cancelled" };
-  const secretSeed = secretFromWalletPickerResult(result);
-  if (!secretSeed) {
-    return { status: "error", message: "StellarTimeLock didn't return a secret seed." };
-  }
-  return { status: "ok", secretSeed };
+  return outcomeFromWalletPick(result);
 }
 
 async function clearClipboardNow(): Promise<void> {
