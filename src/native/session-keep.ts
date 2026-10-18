@@ -23,6 +23,7 @@ interface SessionKeepNative {
   consumeLockedWhileAway(): Promise<boolean>;
   bindSeedField(viewTag: number): Promise<boolean>;
   refillSeedField(viewTag: number): Promise<boolean>;
+  shareDocument?(uri: string, mimeType: string, title: string): Promise<boolean>;
 }
 
 function nativeModule(): SessionKeepNative | null {
@@ -113,6 +114,24 @@ export async function consumeLockedWhileAway(): Promise<boolean> {
   if (!native) return false;
   try {
     return await native.consumeLockedWhileAway();
+  } catch {
+    return false;
+  }
+}
+
+export async function shareDocument(uri: string, mimeType: string, title: string): Promise<boolean> {
+  const native = nativeModule();
+  if (native?.shareDocument) {
+    try {
+      return await native.shareDocument(uri, mimeType, title);
+    } catch {
+      return false;
+    }
+  }
+  try {
+    const { Share } = await import("react-native");
+    await Share.share({ url: uri, title, message: title });
+    return true;
   } catch {
     return false;
   }

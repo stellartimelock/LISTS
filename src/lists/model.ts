@@ -112,11 +112,22 @@ export function formatSignedTotal(n: number): string {
   return n < 0 ? `${SIGNED_MINUS}${body}` : `+${body}`;
 }
 
+export type CheckReason = "website" | "closed" | "other";
+
+export const CHECK_REASONS: readonly CheckReason[] = ["website", "closed", "other"];
+
+/** Lists imported with this id prefix ask why on check-off until the user turns it off. */
+export const ASK_REASON_ID_PREFIX = "list_azleads_";
+
 export interface ListItem {
   id: string;
   text: string;
   checked: boolean;
   note?: string;
+  checkReason?: CheckReason;
+  checkNote?: string;
+  website?: string;
+  checkedAt?: number;
 }
 
 export interface UserList {
@@ -126,6 +137,8 @@ export interface UserList {
   createdAt: number;
   updatedAt: number;
   items: ListItem[];
+  /** When omitted, defaults on for `list_azleads_*` and off for everyone else. */
+  askReason?: boolean;
 }
 
 export function newId(prefix: string): string {
@@ -164,11 +177,157 @@ export function importTaskNotes(entries: Record<string, unknown>): UserList[] {
         kind: "checklist" as const,
         createdAt: note.createdAt ?? now,
         updatedAt: note.updatedAt ?? now,
-        items: (note.items ?? []).map((item) => ({
-          id: typeof item.id === "string" ? item.id : newId("i"),
-          text: (item.text ?? "").trim(),
-          checked: item.checked === true,
-        })),
+        items: (note.items ?? []).map((item, index) => coerceListItem(item, index)).filter((item): item is ListItem => item != null),
       };
     });
+}
+
+export function isCheckReason(value: unknown): value is CheckReason {
+  return value === "website" || value === "closed" || value === "other";
+}
+
+export function defaultAskReason(listId: string): boolean {
+  return typeof listId === "string" && listId.startsWith(ASK_REASON_ID_PREFIX);
+}
+
+export function listAsksReason(list: Pick<UserList, "id" | "askReason">): boolean {
+  return typeof list.askReason === "boolean" ? list.askReason : defaultAskReason(list.id);
+}
+
+function copyItemNote(from: { note?: string }, into: ListItem): ListItem {
+  if (typeof from.note === "string") into.note = from.note;
+  return into;
+}
+
+/** Drop check-off reason fields. Keeps `{id,text,checked}` plus the optional item note. */
+export function clearCheckOff(item: ListItem): ListItem {
+  return copyItemNote(item, { id: item.id, text: item.text, checked: false });
+}
+
+/** Check without a reason (Skip, or askReason off). */
+export function markChecked(item: ListItem, checkedAt: number): ListItem {
+  return copyItemNote(item, { id: item.id, text: item.text, checked: true, checkedAt });
+}
+
+export function applyCheckOff(
+  item: ListItem,
+  input: {
+    checkReason: CheckReason;
+    checkNote?: string;
+    website?: string;
+    checkedAt: number;
+  },
+): ListItem {
+  const next = copyItemNote(item, {
+    id: item.id,
+    text: item.text,
+    checked: true,
+    checkReason: input.checkReason,
+    checkedAt: input.checkedAt,
+  });
+  const note = input.checkNote?.trim();
+  if (note) next.checkNote = note;
+  if (input.checkReason === "website") {
+    const site = normalizeWebsite(input.website ?? "");
+    if (site) next.website = site;
+  }
+  return next;
+}
+
+/** Add https:// when the typed URL has no scheme. */
+export function normalizeWebsite(raw: string): string {
+  const s = raw.trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith("//")) return `https:${s}`;
+  return `https://${s}`;
+}
+
+/** Basic URL check after https:// is filled in. */
+export function isValidWebsite(raw: string): boolean {
+  const url = normalizeWebsite(raw);
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
+    const host = parsed.hostname;
+    if (!host) return false;
+    if (host === "localhost") return true;
+    if (!host.includes(".") || host.startsWith(".") || host.endsWith(".")) return false;
+    return /^[a-z0-9.-]+$/i.test(host);
+  } catch {
+    return false;
+  }
+}
+
+export function websiteHost(website: string | undefined): string {
+  const raw = (website ?? "").trim();
+  if (!raw) return "";
+  const withProto = normalizeWebsite(raw);
+  try {
+    return new URL(withProto).hostname.replace(/^www\./i, "") || raw;
+  } catch {
+    return raw.replace(/^https?:\/\//i, "").split("/")[0] ?? raw;
+  }
+}
+
+/** One muted line under a checked item, or null when there is nothing to show. */
+export function formatReasonLine(item: ListItem): string | null {
+  if (!item.checked) return null;
+  const note = item.checkNote?.trim() ?? "";
+  if (item.checkReason === "website") {
+    const host = websiteHost(item.website);
+    const site = host ? `Website: ${host}` : "Website";
+    return note ? `${site} · ${note}` : site;
+  }
+  if (item.checkReason === "closed") {
+    return note ? `Permanently closed · ${note}` : "Permanently closed";
+  }
+  if (item.checkReason === "other") {
+    return note || "Other";
+  }
+  return note || null;
+}
+
+export function itemHasCheckOffNote(item: ListItem): boolean {
+  return item.checkReason != null || !!(item.checkNote && item.checkNote.trim());
+}
+
+export function coerceListItem(raw: unknown, index = 0): ListItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const item = raw as Record<string, unknown>;
+  const text = typeof item.text === "string" ? item.text : "";
+  const id = typeof item.id === "string" && item.id ? item.id : `i_import_${index}`;
+  const next: ListItem = {
+    id,
+    text,
+    checked: item.checked === true,
+  };
+  if (typeof item.note === "string") next.note = item.note;
+  if (isCheckReason(item.checkReason)) next.checkReason = item.checkReason;
+  if (typeof item.checkNote === "string") next.checkNote = item.checkNote;
+  if (typeof item.website === "string") next.website = item.website;
+  if (typeof item.checkedAt === "number" && Number.isFinite(item.checkedAt)) next.checkedAt = item.checkedAt;
+  return next;
+}
+
+export function coerceUserList(raw: unknown): UserList | null {
+  if (!raw || typeof raw !== "object") return null;
+  const list = raw as Record<string, unknown>;
+  if (typeof list.id !== "string" || !list.id) return null;
+  const itemsRaw = Array.isArray(list.items) ? list.items : [];
+  const next: UserList = {
+    id: list.id,
+    title: typeof list.title === "string" ? list.title : "",
+    kind: isListKind(list.kind) ? list.kind : "simple",
+    createdAt: typeof list.createdAt === "number" ? list.createdAt : 0,
+    updatedAt: typeof list.updatedAt === "number" ? list.updatedAt : 0,
+    items: itemsRaw.map(coerceListItem).filter((item): item is ListItem => item != null),
+  };
+  if (typeof list.askReason === "boolean") next.askReason = list.askReason;
+  return next;
+}
+
+function isListKind(value: unknown): value is ListKind {
+  return typeof value === "string" && value in LIST_KIND_META;
 }

@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.5 (versionCode 7, iOS buildNumber 6)
+- Current version: 1.1.6 (versionCode 8, iOS buildNumber 6)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.5 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.6 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -64,6 +64,15 @@ If fingerprint is cancelled or there is no wrap: offer **From StellarTimeLock** 
 `PICK_KEY` sends intent extra `requestId` (UUID). The returned `requestId` must match. A wallet `error` extra is shown to the user; resultCode 0 is not treated as a cancel when that extra is present.
 
 Settings has **Import lists**: Android SAF `ACTION_OPEN_DOCUMENT` (JSON / any mime), initial folder hinted to `/sdcard/StellarTimeLock backups/FlipSend/` via `DocumentsContract.EXTRA_INITIAL_URI` when possible. Parses a stellar-lists JSON wrapper `{format,v,writtenAt,entries:{stl_lists_v1:[...]}}` or a bare array of lists. Appends only lists whose id is not already present. Never modifies existing lists. Leaves other `entries` keys alone. Saves through the normal save path (overwrite guard). Shows `Added N lists, M items`. Re-importing the same file adds 0. Invalid files show an error and change nothing.
+
+## Decision — check-off reasons and export (1.1.6)
+Per-list boolean `askReason` on `UserList`. Default ON when the list id starts with `list_azleads_`, OFF otherwise. Toggle lives in that list's options menu: **Ask why when checking off**.
+
+When it is on and the user checks an item, the item is checked immediately (never blocked) and a **Why?** bottom sheet offers **Has a website** (URL field, `keyboardType` url, auto-`https://`, basic validation), **Permanently closed**, and **Other**, plus an optional note. **Save** stores the reason. **Skip** leaves the item checked with no reason.
+
+Optional item fields: `checkReason` (`website` | `closed` | `other`), `checkNote`, `website`, `checkedAt` (ms). Old `{id,text,checked}` files load as before. Unchecking clears those fields. A small muted line under a checked item shows the reason (`Website: example.com` / `Permanently closed` / note text); tap it to edit.
+
+**Export check-off notes** in the same menu writes `{format:'stellar-list-reasons',v:1,exportedAt,listId,listTitle,items:[...]}` for items that have a reason or note into `OS/Lists/exports/`, then opens the Android share sheet (FlipSend).
 
 ## Save
 - Writes go through the shared STL_CORE SaveFolder pattern (`src/save/folder.ts` in this repo).
@@ -110,7 +119,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 ## Screens on main
 - Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
 - Save setup: two-step wizard — Step 1 pick folder (suggested `StellarTimeLock backups/Mega List`), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
-- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app.
+- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app. Checklist/packing options: ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on.
 - Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install

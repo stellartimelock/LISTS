@@ -2,6 +2,7 @@ package com.stellartimelock.stellaros.session
 
 import android.app.Activity
 import android.content.BroadcastReceiver
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -185,6 +186,29 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
     } catch (e: Exception) {
       importPromise = null
       promise.reject("PICK_FILE", "Couldn't open the file picker.")
+    }
+  }
+
+  @ReactMethod
+  fun shareDocument(uriString: String, mimeType: String, title: String, promise: Promise) {
+    val activity = ctx.currentActivity
+    if (activity == null) {
+      promise.reject("NO_ACTIVITY", "Couldn't open the share sheet.")
+      return
+    }
+    val uri = Uri.parse(uriString)
+    val send = Intent(Intent.ACTION_SEND).apply {
+      type = mimeType.ifBlank { "application/json" }
+      putExtra(Intent.EXTRA_STREAM, uri)
+      putExtra(Intent.EXTRA_SUBJECT, title)
+      clipData = ClipData.newRawUri(title, uri)
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+      activity.startActivity(Intent.createChooser(send, title.ifBlank { "Share" }))
+      promise.resolve(true)
+    } catch (_: Exception) {
+      promise.reject("SHARE", "Couldn't open the share sheet.")
     }
   }
 

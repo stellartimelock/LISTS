@@ -13,14 +13,24 @@ assert.equal(empty.reason, "empty_over_full");
 console.log("overwrite tests ok");
 
 import {
+  applyCheckOff,
+  clearCheckOff,
+  coerceListItem,
+  coerceUserList,
   emptyList,
+  formatReasonLine,
   formatSignedTotal,
   importTaskNotes,
+  isValidWebsite,
+  listAsksReason,
   LIST_KIND_META,
+  markChecked,
+  normalizeWebsite,
   parseNumberLine,
   SIGNED_MINUS,
   sumNumberItems,
 } from "./lists/model";
+import { buildReasonsExport, REASONS_EXPORT_FORMAT, REASONS_EXPORT_SUBDIR } from "./lists/export-reasons";
 import { LISTS_SAVE } from "./lists/save-config";
 
 const packing = emptyList("packing");
@@ -66,6 +76,7 @@ assert.equal(LISTS_SAVE.appFolder, "Lists");
 assert.equal(LISTS_SAVE.type, "lists");
 assert.equal(LISTS_SAVE.fileName, "Lists.json");
 assert.equal(LISTS_SAVE.format, "stellar-lists");
+assert.equal(REASONS_EXPORT_SUBDIR, "exports");
 console.log("lists save path ok");
 
 import { typography } from "./theme/layout";
@@ -158,6 +169,114 @@ assert.equal(parseStellarListsJson(JSON.stringify({ foo: 1 })).ok, false);
 assert.equal(formatAddedMessage(2, 5), "Added 2 lists, 5 items");
 assert.equal(IMPORT_LISTS_INITIAL_FOLDER, "StellarTimeLock backups/FlipSend");
 console.log("import lists merge ok");
+
+assert.equal(listAsksReason({ id: "list_azleads_tucson" }), true);
+assert.equal(listAsksReason({ id: "list_azleads_tucson", askReason: false }), false);
+assert.equal(listAsksReason({ id: "list_abc" }), false);
+assert.equal(listAsksReason({ id: "list_abc", askReason: true }), true);
+assert.equal(listAsksReason(emptyList("checklist")), false);
+
+const oldItem = coerceListItem({ id: "i1", text: "Call", checked: true });
+if (!oldItem) throw new Error("old item");
+assert.deepEqual(oldItem, { id: "i1", text: "Call", checked: true });
+assert.equal("checkReason" in oldItem, false);
+assert.equal("checkNote" in oldItem, false);
+assert.equal("website" in oldItem, false);
+assert.equal("checkedAt" in oldItem, false);
+
+const oldList = coerceUserList({
+  id: "list_old",
+  title: "Errands",
+  kind: "checklist",
+  createdAt: 1,
+  updatedAt: 1,
+  items: [{ id: "i1", text: "Call", checked: false }],
+});
+if (!oldList) throw new Error("old list");
+assert.equal("askReason" in oldList, false);
+assert.equal(listAsksReason(oldList), false);
+assert.deepEqual(oldList.items[0], { id: "i1", text: "Call", checked: false });
+
+const az = coerceUserList({ id: "list_azleads_1", title: "AZ", kind: "checklist", createdAt: 1, updatedAt: 1, items: [] });
+if (!az) throw new Error("az list");
+assert.equal(listAsksReason(az), true);
+
+assert.equal(normalizeWebsite("example.com"), "https://example.com");
+assert.equal(normalizeWebsite("https://ok.com"), "https://ok.com");
+assert.equal(isValidWebsite("example.com"), true);
+assert.equal(isValidWebsite("not a url"), false);
+assert.equal(isValidWebsite(""), false);
+
+const base = { id: "i2", text: "Joe's Pizza", checked: false };
+const withReason = applyCheckOff(base, {
+  checkReason: "website",
+  website: "example.com",
+  checkNote: "menu online",
+  checkedAt: 42,
+});
+assert.equal(withReason.checked, true);
+assert.equal(withReason.checkReason, "website");
+assert.equal(withReason.website, "https://example.com");
+assert.equal(withReason.checkNote, "menu online");
+assert.equal(withReason.checkedAt, 42);
+assert.equal(formatReasonLine(withReason), "Website: example.com · menu online");
+const closed = applyCheckOff(base, { checkReason: "closed", checkedAt: 7 });
+assert.equal(formatReasonLine(closed), "Permanently closed");
+assert.equal("website" in closed, false);
+const other = applyCheckOff(base, { checkReason: "other", checkNote: "left a voicemail", checkedAt: 8 });
+assert.equal(formatReasonLine(other), "left a voicemail");
+
+const skipped = markChecked(base, 9);
+assert.equal(skipped.checked, true);
+assert.equal(skipped.checkedAt, 9);
+assert.equal("checkReason" in skipped, false);
+assert.equal(formatReasonLine(skipped), null);
+
+const cleared = clearCheckOff(withReason);
+assert.deepEqual(cleared, { id: "i2", text: "Joe's Pizza", checked: false });
+assert.equal("checkReason" in cleared, false);
+assert.equal("checkNote" in cleared, false);
+assert.equal("website" in cleared, false);
+assert.equal("checkedAt" in cleared, false);
+assert.equal(formatReasonLine(cleared), null);
+
+const exportList: UserList = {
+  id: "list_azleads_1",
+  title: "AZ leads",
+  kind: "checklist",
+  createdAt: 1,
+  updatedAt: 1,
+  items: [
+    withReason,
+    skipped,
+    { id: "i3", text: "Open", checked: false },
+    { id: "i4", text: "Note only", checked: true, checkNote: "called twice", checkedAt: 11 },
+  ],
+};
+const exported = buildReasonsExport(exportList, 99);
+assert.equal(exported.format, REASONS_EXPORT_FORMAT);
+assert.equal(exported.v, 1);
+assert.equal(exported.exportedAt, 99);
+assert.equal(exported.listId, "list_azleads_1");
+assert.equal(exported.listTitle, "AZ leads");
+assert.equal(exported.items.length, 2);
+assert.deepEqual(exported.items[0], {
+  id: "i2",
+  text: "Joe's Pizza",
+  checkReason: "website",
+  checkNote: "menu online",
+  website: "https://example.com",
+  checkedAt: 42,
+});
+assert.deepEqual(exported.items[1], {
+  id: "i4",
+  text: "Note only",
+  checkNote: "called twice",
+  checkedAt: 11,
+});
+const roundTrip = JSON.parse(JSON.stringify({ id: "i1", text: "Call", checked: true })) as UserList["items"][number];
+assert.equal("checkReason" in roundTrip, false);
+console.log("check-off reasons ok");
 
 import { runPersistenceTests } from "./persistence-tests";
 
