@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.6 (versionCode 8, iOS buildNumber 6)
+- Current version: 1.1.7 (versionCode 9, iOS buildNumber 7)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.6 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.7 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -74,6 +74,17 @@ Optional item fields: `checkReason` (`website` | `closed` | `other`), `checkNote
 
 **Export check-off notes** in the same menu writes `{format:'stellar-list-reasons',v:1,exportedAt,listId,listTitle,items:[...]}` for items that have a reason or note into `OS/Lists/exports/`, then opens the Android share sheet (FlipSend).
 
+## Decision — hide checked items (1.1.7)
+Isaac: "When I check something off, it should hide it."
+
+Checked items stay on the list document. `checked`, `checkReason`, `checkNote`, `website`, and `checkedAt` are not deleted. Export check-off notes still walks every item.
+
+Hide is on by default for every kind with checkboxes (checklist, packing). No per-list stored setting: a session **Show checked (N)** / **Hide checked (N)** control at the bottom of the editor is enough to review or uncheck. Ranked, numbered, simple, and numbers have no checkboxes, so they are unchanged.
+
+When **Ask why when checking off** is on, the item is still checked immediately (1.1.6). It stays on screen while the Why? sheet is open. **Save** stores the reason and the item hides. **Skip** leaves it checked with no reason and it hides. Back or tapping the scrim **cancels** a fresh check-off: the item is unchecked and stays visible. Cancelling an edit of an existing reason does not uncheck.
+
+List cards for checkable lists show progress as `checked/total` (e.g. `Checklist · 2/5`) from the full item array. Ranked/numbered indexes follow the visible rows (no gaps). Numbers running totals still sum every line.
+
 ## Save
 - Writes go through the shared STL_CORE SaveFolder pattern (`src/save/folder.ts` in this repo).
 - Isaac picks the save location. The suggested folder is `StellarTimeLock backups/Mega List`. The app creates the `OS` parent under that tree if it is missing.
@@ -119,7 +130,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 ## Screens on main
 - Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
 - Save setup: two-step wizard — Step 1 pick folder (suggested `StellarTimeLock backups/Mega List`), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
-- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app. Checklist/packing options: ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on.
+- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app. Checklist/packing: checked items hide by default, **Show checked (N)** at the bottom of the editor, ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on; the item stays visible until Save/Skip, and cancel unchecks a fresh check-off. Checkable list cards show `checked/total`.
 - Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install

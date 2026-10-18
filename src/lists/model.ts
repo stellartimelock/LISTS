@@ -194,6 +194,59 @@ export function listAsksReason(list: Pick<UserList, "id" | "askReason">): boolea
   return typeof list.askReason === "boolean" ? list.askReason : defaultAskReason(list.id);
 }
 
+/** Checklist and packing hide checked items by default. Other kinds have no checkboxes. */
+export function hidesCheckedByDefault(kind: ListKind): boolean {
+  return LIST_KIND_META[kind].checks;
+}
+
+export function countCheckedItems(items: readonly Pick<ListItem, "checked">[]): number {
+  let n = 0;
+  for (const item of items) if (item.checked) n++;
+  return n;
+}
+
+/**
+ * View filter only. Checked rows stay on the list document (and in export).
+ * `pendingWhyId` keeps the item on screen while the Why? sheet is open.
+ */
+export function visibleListItems<T extends Pick<ListItem, "id" | "checked">>(
+  items: readonly T[],
+  opts: { hideChecked: boolean; pendingWhyId?: string | null },
+): T[] {
+  if (!opts.hideChecked) return items.slice();
+  const pending = opts.pendingWhyId ?? null;
+  return items.filter((item) => !item.checked || item.id === pending);
+}
+
+export function formatListCardMeta(list: Pick<UserList, "kind" | "items">): string {
+  const meta = LIST_KIND_META[list.kind];
+  if (list.kind === "numbers") {
+    return `${meta.label} · ${formatSignedTotal(sumNumberItems(list.items))}`;
+  }
+  const total = list.items.length;
+  if (meta.checks && total > 0) {
+    return `${meta.label} · ${countCheckedItems(list.items)}/${total}`;
+  }
+  return `${meta.label} · ${total} item${total !== 1 ? "s" : ""}`;
+}
+
+export function showCheckedToggleLabel(showChecked: boolean, checkedCount: number): string {
+  return showChecked ? `Hide checked (${checkedCount})` : `Show checked (${checkedCount})`;
+}
+
+export function shouldShowCheckedToggle(
+  kind: ListKind,
+  items: readonly Pick<ListItem, "id" | "checked">[],
+  opts: { showChecked: boolean; pendingWhyId?: string | null },
+): boolean {
+  if (!LIST_KIND_META[kind].checks) return false;
+  const checked = countCheckedItems(items);
+  if (checked === 0) return false;
+  if (opts.showChecked) return true;
+  const pending = opts.pendingWhyId ?? null;
+  return items.some((item) => item.checked && item.id !== pending);
+}
+
 function copyItemNote(from: { note?: string }, into: ListItem): ListItem {
   if (typeof from.note === "string") into.note = from.note;
   return into;
