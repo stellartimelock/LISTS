@@ -21,6 +21,7 @@ class WalletKeyPickerModule(private val ctx: ReactApplicationContext) :
   ReactContextBaseJavaModule(ctx), ActivityEventListener {
 
   private var pending: Promise? = null
+  private var pendingRequestId: String? = null
 
   init {
     ctx.addActivityEventListener(this)
@@ -44,18 +45,24 @@ class WalletKeyPickerModule(private val ctx: ReactApplicationContext) :
       promise.reject("NO_ACTIVITY", "Couldn't open StellarTimeLock.")
       return
     }
+    val requestId = java.util.UUID.randomUUID().toString()
     val intent = Intent(ACTION).setPackage(WALLET_APP_ID)
+    intent.putExtra("requestId", requestId)
     pending = promise
+    pendingRequestId = requestId
     try {
       activity.startActivityForResult(intent, REQUEST_CODE)
     } catch (_: ActivityNotFoundException) {
       pending = null
+      pendingRequestId = null
       promise.reject("NOT_INSTALLED", "StellarTimeLock isn't installed.")
     } catch (_: SecurityException) {
       pending = null
+      pendingRequestId = null
       promise.reject("DENIED", "StellarTimeLock didn't allow this app to pick a key.")
     } catch (_: Exception) {
       pending = null
+      pendingRequestId = null
       promise.reject("PICK_KEY", "Couldn't open StellarTimeLock.")
     }
   }
@@ -63,9 +70,12 @@ class WalletKeyPickerModule(private val ctx: ReactApplicationContext) :
   override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
     if (requestCode != REQUEST_CODE) return
     val promise = pending ?: return
+    val sentId = pendingRequestId
     pending = null
+    pendingRequestId = null
     val result = Arguments.createMap()
     result.putInt("resultCode", resultCode)
+    if (sentId != null) result.putString("requestId", sentId)
     result.putMap("extra", stringExtras(data))
     promise.resolve(result)
   }
@@ -95,6 +105,6 @@ class WalletKeyPickerModule(private val ctx: ReactApplicationContext) :
     private const val REQUEST_CODE = 7301
     private const val WALLET_APP_ID = "com.stellartimelock"
     private const val ACTION = "com.stellartimelock.wallet.action.PICK_KEY"
-    private val EXTRA_KEYS = arrayOf("requestId", "keyId", "label", "secret")
+    private val EXTRA_KEYS = arrayOf("requestId", "keyId", "label", "secret", "error")
   }
 }

@@ -12,6 +12,7 @@ interface WrappedRecord {
 
 interface SessionKeepNative {
   pickSaveTree(suggestedRelativePath: string): Promise<string | null>;
+  pickOpenDocument?: (suggestedRelativePath: string) => Promise<string | null>;
   takePersistable(uri: string): Promise<boolean>;
   persistedUriPermissions(): Promise<PersistedUriPermission[]>;
   moveTaskToBack(): Promise<boolean>;
@@ -62,6 +63,28 @@ export async function refillSeedField(viewTag: number): Promise<void> {
     await native.refillSeedField(viewTag);
   } catch {
     /* a second fill is best-effort */
+  }
+}
+
+export async function pickOpenDocument(suggestedRelativePath: string): Promise<string | null> {
+  const native = nativeModule();
+  if (native?.pickOpenDocument) {
+    try {
+      return (await native.pickOpenDocument(suggestedRelativePath)) || null;
+    } catch {
+      return null;
+    }
+  }
+  try {
+    const DocumentPicker = await import("expo-document-picker");
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ["application/json", "*/*"],
+      copyToCacheDirectory: true,
+    });
+    if (res.canceled || !res.assets?.[0]?.uri) return null;
+    return res.assets[0].uri;
+  } catch {
+    return null;
   }
 }
 

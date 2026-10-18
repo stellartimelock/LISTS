@@ -42,6 +42,7 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
   ReactContextBaseJavaModule(ctx) {
 
   private var pickPromise: Promise? = null
+  private var importPromise: Promise? = null
   private var lockedWhileAway = false
 
   private val screenReceiver = object : BroadcastReceiver() {
@@ -55,6 +56,16 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
 
   private val activityListener = object : com.facebook.react.bridge.ActivityEventListener {
     override fun onActivityResult(activity: Activity, requestCode: Int, resultCode: Int, data: Intent?) {
+      if (requestCode == REQUEST_IMPORT) {
+        val promise = importPromise ?: return
+        importPromise = null
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+          promise.resolve(null)
+          return
+        }
+        promise.resolve(data.data.toString())
+        return
+      }
       if (requestCode != REQUEST_PICK) return
       val promise = pickPromise ?: return
       pickPromise = null
@@ -143,6 +154,41 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
   }
 
   @ReactMethod
+  fun pickOpenDocument(suggestedRelativePath: String, promise: Promise) {
+    if (importPromise != null) {
+      promise.reject("BUSY", "A file picker is already open.")
+      return
+    }
+    val activity = ctx.currentActivity
+    if (activity == null) {
+      promise.reject("NO_ACTIVITY", "Couldn't open the file picker.")
+      return
+    }
+    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+      addCategory(Intent.CATEGORY_OPENABLE)
+      type = "*/*"
+      putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "*/*"))
+      addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      val relative = suggestedRelativePath.trim().trim('/')
+      if (relative.isNotEmpty()) {
+        val docId = "primary:$relative"
+        val initial = DocumentsContract.buildDocumentUri(
+          "com.android.externalstorage.documents",
+          docId,
+        )
+        putExtra(DocumentsContract.EXTRA_INITIAL_URI, initial)
+      }
+    }
+    importPromise = promise
+    try {
+      activity.startActivityForResult(intent, REQUEST_IMPORT)
+    } catch (e: Exception) {
+      importPromise = null
+      promise.reject("PICK_FILE", "Couldn't open the file picker.")
+    }
+  }
+
+  @ReactMethod
   fun takePersistable(uri: String, promise: Promise) {
     try {
       persistTree(Uri.parse(uri))
@@ -211,7 +257,7 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
     val activity = ctx.currentActivity as? FragmentActivity
     if (activity == null) {
       raw.fill(0)
-      promise.resolve(null)
+      promise.reject("NO_ACTIVITY", "Couldn't open the fingerprint prompt.")
       return
     }
     authenticate(
@@ -221,17 +267,17 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
           val record = encryptDerived(raw)
           raw.fill(0)
           if (record == null) {
-            promise.resolve(null)
+            promise.reject("WRAP", "Couldn't save a fingerprint unlock.")
           } else {
             val map = Arguments.createMap()
             map.putString("iv", record.first)
             map.putString("ciphertext", record.second)
             promise.resolve(map)
           }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
           raw.fill(0)
           clearWrap()
-          promise.resolve(null)
+          promise.reject("WRAP", e.message ?: "Couldn't save a fingerprint unlock.")
         }
       },
       onCancel = {
@@ -249,7 +295,7 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
     }
     val activity = ctx.currentActivity as? FragmentActivity
     if (activity == null) {
-      promise.resolve(null)
+      promise.reject("NO_ACTIVITY", "Couldn't open the fingerprint prompt.")
       return
     }
     authenticate(
@@ -258,7 +304,7 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
         try {
           val raw = decryptDerived()
           if (raw == null) {
-            promise.resolve(null)
+            promise.reject("UNWRAP", "Couldn't unlock with fingerprint.")
           } else {
             val encoded = Base64.encodeToString(raw, Base64.NO_WRAP)
             raw.fill(0)
@@ -266,11 +312,11 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
           }
         } catch (_: KeyPermanentlyInvalidatedException) {
           clearWrap()
-          promise.resolve(null)
+          promise.reject("UNWRAP", "Fingerprint unlock is no longer valid.")
         } catch (_: UserNotAuthenticatedException) {
-          promise.resolve(null)
-        } catch (_: Exception) {
-          promise.resolve(null)
+          promise.reject("UNWRAP", "Fingerprint is required.")
+        } catch (e: Exception) {
+          promise.reject("UNWRAP", e.message ?: "Couldn't unlock with fingerprint.")
         }
       },
       onCancel = { promise.resolve(null) },
@@ -414,11 +460,11 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       builder.setUserAuthenticationParameters(
         AUTH_VALID_SECONDS,
-        KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL,
+        KeyProperties.AUTH_BIOMETRIC_STRONG,
       )
     } else {
       @Suppress("DEPRECATION")
-      builder.setUserAuthenticationValidityDurationSeconds(AUTH_VALID_SECONDS)
+      builder.setUserAuthenticationValidityDurationSeconds(0)
     }
     generator.init(builder.build())
     return generator.generateKey()
@@ -473,11 +519,9 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
     )
     val info = BiometricPrompt.PromptInfo.Builder()
       .setTitle("Unlock Mega List")
-      .setSubtitle("Fingerprint, face, or phone lock")
-      .setAllowedAuthenticators(
-        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-          BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-      )
+      .setSubtitle("Use your fingerprint")
+      .setNegativeButtonText("Cancel")
+      .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
       .build()
     try {
       prompt.authenticate(info)
@@ -489,12 +533,13 @@ class SessionKeepModule(private val ctx: ReactApplicationContext) :
   companion object {
     private var cachedAutofillId: AutofillId? = null
     private const val REQUEST_PICK = 7302
+    private const val REQUEST_IMPORT = 7303
     private const val PERSIST_FLAGS =
       Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     private const val ANDROID_KEYSTORE = "AndroidKeyStore"
-    private const val KEY_ALIAS = "megalist_derived_wrap"
+    private const val KEY_ALIAS = "megalist_derived_wrap_v2"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
-    private const val PREFS = "megalist_keystore_wrap"
+    private const val PREFS = "megalist_keystore_wrap_v2"
     private const val PREF_IV = "iv"
     private const val PREF_CT = "ct"
     private const val AUTH_VALID_SECONDS = 30

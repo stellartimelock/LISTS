@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -19,6 +19,7 @@ import { SeedField } from "@/src/auth/SeedField";
 import { isAuthUnlocked, setSessionSeed } from "@/src/auth/seed-memory";
 import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { Branding } from "@/src/branding";
+import { useToast } from "@/src/components/Toast";
 import { androidKeystorePort, hasWrappedKey } from "@/src/native/session-keep";
 import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
@@ -31,6 +32,8 @@ type Step = "folder" | "key";
 
 export default function SaveSetupScreen() {
   const router = useRouter();
+  const toast = useToast();
+  const autoBioRef = useRef(false);
 
   // --- Step ---
   const [step, setStep] = useState<Step>("folder");
@@ -57,13 +60,19 @@ export default function SaveSetupScreen() {
   useEffect(() => {
     let live = true;
     (async () => {
+      const installed = await isStellarTimeLockInstalled();
+      if (!live) return;
+      setWalletInstalled(installed);
       const saved = getSaveState();
       if (saved.phase === "ready" && saved.folderUri) {
         setFolderUri(saved.folderUri);
         setFolderLabel(labelForFolderUri(saved.folderUri));
         setStep("key");
         const wrapped = await hasWrappedKey();
-        if (live && wrapped && !isAuthUnlocked()) setCanBiometric(true);
+        if (live && wrapped && !isAuthUnlocked()) {
+          setCanBiometric(true);
+          autoBioRef.current = true;
+        }
       }
       if (live) setBooted(true);
     })();
@@ -95,20 +104,28 @@ export default function SaveSetupScreen() {
   const proceedToKey = async () => {
     const installed = await isStellarTimeLockInstalled();
     setWalletInstalled(installed);
+    const wrapped = await hasWrappedKey();
+    if (wrapped && !isAuthUnlocked()) {
+      setCanBiometric(true);
+      autoBioRef.current = true;
+    }
     setStep("key");
   };
 
   const finishWithSeed = async (seed: string) => {
     setSessionSeed(seed);
     try {
-      await storeDerivedKey(seed, androidKeystorePort());
-    } catch {
-      // The visit stays unlocked in memory when the device prompt is dismissed.
+      const stored = await storeDerivedKey(seed, androidKeystorePort());
+      if (stored === "skipped") {
+        toast.show("Fingerprint unlock was not saved.", "info");
+      }
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : "Couldn't save a fingerprint unlock.", "info");
     }
     router.replace("/(app)");
   };
 
-  const unlockBiometric = async () => {
+  const unlockBiometric = useCallback(async () => {
     setKeyError(null);
     setBioBusy(true);
     try {
@@ -117,13 +134,19 @@ export default function SaveSetupScreen() {
         router.replace("/(app)");
         return;
       }
-      setKeyError("Unlock was cancelled. Enter the seed instead.");
+      setKeyError("Unlock was cancelled. Pick a key from StellarTimeLock or enter the seed.");
     } catch (e) {
-      setKeyError(e instanceof Error ? e.message : "Couldn't unlock with the device lock.");
+      setKeyError(e instanceof Error ? e.message : "Couldn't unlock with fingerprint.");
     } finally {
       setBioBusy(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    if (!booted || step !== "key" || !autoBioRef.current) return;
+    autoBioRef.current = false;
+    void unlockBiometric();
+  }, [booted, step, unlockBiometric]);
 
   // --- Key entry handlers ---
 
@@ -295,7 +318,7 @@ export default function SaveSetupScreen() {
         <Feather name="lock" size={32} color={colors.teal} />
         <Text style={styles.title}>Your Stellar key</Text>
         <Text style={styles.body}>
-          The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint or device lock. The seed itself is never saved.
+          The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint unlock. The seed itself is never saved.
         </Text>
 
         {canBiometric ? (
@@ -307,11 +330,40 @@ export default function SaveSetupScreen() {
           >
             {bioBusy
               ? <ActivityIndicator color={colors.textInverse} />
-              : <Text style={styles.btnText}>Unlock with fingerprint or phone lock</Text>}
+              : <Text style={styles.btnText}>Unlock with fingerprint</Text>}
           </Pressable>
         ) : null}
 
-        {/* Tabs */}
+        {walletInstalled ? (
+          <Pressable
+            onPress={() => void fromWallet()}
+            disabled={!!keyBusy}
+            style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
+            testID="save-setup-from-wallet"
+          >
+            {keyBusy === "wallet"
+              ? <ActivityIndicator color={colors.teal} />
+              : <Text style={styles.btnOutlineText}>From StellarTimeLock</Text>}
+          </Pressable>
+        ) : null}
+
+        <Pressable
+          onPress={() => void createNewKey()}
+          disabled={!!keyBusy}
+          style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
+          testID="save-setup-create-key"
+        >
+          {keyBusy === "generate"
+            ? <ActivityIndicator color={colors.teal} />
+            : <Text style={styles.btnOutlineText}>Create a new key</Text>}
+        </Pressable>
+
+        <View style={styles.divider}>
+          <View style={styles.dividerLine} />
+          <Text style={styles.dividerText}>or paste / phrase</Text>
+          <View style={styles.dividerLine} />
+        </View>
+
         <View style={styles.tabs}>
           {(["seed", "phrase"] as SeedTab[]).map((t) => (
             <Pressable
@@ -370,36 +422,6 @@ export default function SaveSetupScreen() {
             </Pressable>
           </>
         )}
-
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        {walletInstalled ? (
-          <Pressable
-            onPress={() => void fromWallet()}
-            disabled={!!keyBusy}
-            style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
-            testID="save-setup-from-wallet"
-          >
-            {keyBusy === "wallet"
-              ? <ActivityIndicator color={colors.teal} />
-              : <Text style={styles.btnOutlineText}>From StellarTimeLock wallet</Text>}
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          onPress={() => void createNewKey()}
-          disabled={!!keyBusy}
-          style={[styles.btn, styles.btnOutline, !!keyBusy && styles.btnDisabled]}
-          testID="save-setup-create-key"
-        >
-          {keyBusy === "generate"
-            ? <ActivityIndicator color={colors.teal} />
-            : <Text style={styles.btnOutlineText}>Create a new key</Text>}
-        </Pressable>
 
         {keyError ? <Text style={styles.error}>{keyError}</Text> : null}
 

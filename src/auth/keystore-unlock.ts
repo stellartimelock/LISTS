@@ -72,7 +72,7 @@ export async function storeDerivedKey(
   }
 }
 
-/** Cold start: biometric or device credential unwraps the derived key. No seed. */
+/** Cold start: BIOMETRIC_STRONG unwraps the derived key. No PIN fallback. No seed. */
 export async function unlockWithStoredKey(port: KeystorePort): Promise<boolean> {
   const key = await port.unwrap();
   if (!key || key.length !== 32) return false;

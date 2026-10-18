@@ -22,13 +22,22 @@ import { clearSessionSeed, setSessionSeed } from "@/src/auth/seed-memory";
 import { getLockPolicy, setLockPolicy } from "@/src/auth/session-runtime";
 import { LOCK_POLICY_KEY, serializeLockPolicy, type LockMode } from "@/src/auth/session-lock";
 import { isValidSecretSeed } from "@/src/auth/stellar-secret";
-import { androidKeystorePort, deleteWrappedKey } from "@/src/native/session-keep";
+import { Branding } from "@/src/branding";
+import {
+  formatAddedMessage,
+  IMPORT_LISTS_INITIAL_FOLDER,
+  LISTS_STORAGE_KEY,
+  mergeImportedLists,
+  parseStellarListsJson,
+} from "@/src/lists/import-lists";
+import type { UserList } from "@/src/lists/model";
+import { androidKeystorePort, deleteWrappedKey, pickOpenDocument } from "@/src/native/session-keep";
 import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
-import { Branding } from "@/src/branding";
 import { colors, radii, spacing } from "@/src/theme";
-import { hydrateStorage } from "@/src/utils/storage";
+import { hydrateStorage, setItemNow, storage } from "@/src/utils/storage";
+import * as FileSystem from "expo-file-system/legacy";
 
 // ── Other apps ────────────────────────────────────────────────────────────────
 const OTHER_APPS: { name: string; tagline: string; emoji: string }[] = [
@@ -56,6 +65,8 @@ export default function SettingsScreen() {
   const [seedMsg, setSeedMsg] = useState<string | null>(null);
   const [walletInstalled, setWalletInstalled] = useState<boolean | null>(null);
   const [lockMode, setLockMode] = useState<LockMode>(getLockPolicy().mode);
+  const [importBusy, setImportBusy] = useState(false);
+  const [importMsg, setImportMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = getSaveState();
@@ -93,14 +104,42 @@ export default function SettingsScreen() {
   const applySeed = async (seed: string) => {
     setSessionSeed(seed);
     try {
-      await storeDerivedKey(seed, androidKeystorePort());
-    } catch {
-      // The visit stays unlocked in memory when the device prompt is dismissed.
+      const stored = await storeDerivedKey(seed, androidKeystorePort());
+      setSeedMsg(stored === "skipped" ? "Key updated. Fingerprint unlock was not saved." : "Key updated.");
+    } catch (e) {
+      setSeedMsg(e instanceof Error ? e.message : "Key updated. Couldn't save a fingerprint unlock.");
     }
-    setSeedMsg("Key updated.");
     setShowSeedEntry(false);
     setSeedInput("");
     setPhraseInput("");
+  };
+
+  const importLists = async () => {
+    setImportBusy(true);
+    setImportMsg(null);
+    try {
+      const uri = await pickOpenDocument(IMPORT_LISTS_INITIAL_FOLDER);
+      if (!uri) return;
+      const raw = await FileSystem.readAsStringAsync(uri);
+      const parsed = parseStellarListsJson(raw);
+      if (!parsed.ok) {
+        setImportMsg(parsed.message);
+        return;
+      }
+      const current = (await storage.getItem<UserList[]>(LISTS_STORAGE_KEY, [])) ?? [];
+      const existing = Array.isArray(current) ? current : [];
+      const merged = mergeImportedLists(existing, parsed.lists);
+      if (merged.addedLists === 0) {
+        setImportMsg(formatAddedMessage(0, 0));
+        return;
+      }
+      await setItemNow(LISTS_STORAGE_KEY, merged.lists);
+      setImportMsg(formatAddedMessage(merged.addedLists, merged.addedItems));
+    } catch (e) {
+      setImportMsg(e instanceof Error ? e.message : "Couldn't import lists.");
+    } finally {
+      setImportBusy(false);
+    }
   };
 
   const enterSeed = () => {
@@ -158,6 +197,24 @@ export default function SettingsScreen() {
             <Feather name="arrow-left" size={22} color={colors.text} />
           </Pressable>
           <Text style={styles.heading}>Settings</Text>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Lists</Text>
+          {importMsg ? (
+            <Text style={[styles.meta, { color: importMsg.startsWith("Added ") ? colors.success : colors.gold }]}>
+              {importMsg}
+            </Text>
+          ) : null}
+          <Pressable
+            onPress={() => void importLists()}
+            disabled={importBusy}
+            style={styles.rowBtn}
+            testID="settings-import-lists"
+          >
+            {importBusy ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="download" size={16} color={colors.teal} />}
+            <Text style={styles.rowBtnText}>Import lists</Text>
+          </Pressable>
         </View>
 
         {/* Save folder */}
@@ -232,7 +289,7 @@ export default function SettingsScreen() {
               {walletInstalled ? (
                 <Pressable onPress={() => void fromWallet()} disabled={!!seedBusy} style={[styles.rowBtn, !!seedBusy && styles.btnDisabled]}>
                   {seedBusy === "wallet" ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="external-link" size={16} color={colors.teal} />}
-                  <Text style={styles.rowBtnText}>From StellarTimeLock wallet</Text>
+                  <Text style={styles.rowBtnText}>From StellarTimeLock</Text>
                 </Pressable>
               ) : null}
               <Pressable onPress={() => setShowSeedEntry(false)} style={styles.linkBtn}>

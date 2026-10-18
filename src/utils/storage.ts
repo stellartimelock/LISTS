@@ -109,6 +109,26 @@ export const storage = {
   },
 };
 
+/** Write one key and flush through the normal save path. Rolls back on overwrite-guard or I/O failure. */
+export async function setItemNow(key: string, value: JsonValue): Promise<void> {
+  if (!loaded) await hydrateStorage();
+  const had = Object.prototype.hasOwnProperty.call(entries, key);
+  const prev = entries[key];
+  entries[key] = value;
+  try {
+    if (persistTimer) {
+      clearTimeout(persistTimer);
+      persistTimer = null;
+    }
+    await flush();
+    emit();
+  } catch (e) {
+    if (had) entries[key] = prev;
+    else delete entries[key];
+    throw e;
+  }
+}
+
 export function importEntries(next: Record<string, unknown>): void {
   entries = { ...entries, ...next };
   schedulePersist();
