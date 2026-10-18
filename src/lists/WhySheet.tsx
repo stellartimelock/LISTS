@@ -36,9 +36,11 @@ interface WhySheetProps {
   item: ListItem | null;
   onSave: (payload: WhySheetSave) => void;
   onSkip: () => void;
+  /** Back / scrim. Fresh check-off stays unchecked; an edit keeps the item checked. */
+  onCancel: () => void;
 }
 
-export function WhySheet({ visible, item, onSave, onSkip }: WhySheetProps) {
+export function WhySheet({ visible, item, onSave, onSkip, onCancel }: WhySheetProps) {
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<CheckReason | null>(null);
   const [note, setNote] = useState("");
@@ -76,12 +78,12 @@ export function WhySheet({ visible, item, onSave, onSkip }: WhySheetProps) {
       visible={visible}
       transparent
       animationType="slide"
-      onRequestClose={onSkip}
+      onRequestClose={onCancel}
       statusBarTranslucent
     >
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <View style={styles.root}>
-          <Pressable style={styles.scrim} onPress={onSkip} accessibilityLabel="Skip" />
+          <Pressable style={styles.scrim} onPress={onCancel} accessibilityLabel="Cancel" />
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <Text style={styles.title}>Why?</Text>
 

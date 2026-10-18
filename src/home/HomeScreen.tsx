@@ -29,15 +29,21 @@ import {
   LIST_KIND_META,
   applyCheckOff,
   clearCheckOff,
+  countCheckedItems,
   emptyList,
+  formatListCardMeta,
   formatReasonLine,
   formatSignedTotal,
+  hidesCheckedByDefault,
   importTaskNotes,
   listAsksReason,
   markChecked,
   newId,
   parseNumberLine,
+  shouldShowCheckedToggle,
+  showCheckedToggleLabel,
   sumNumberItems,
+  visibleListItems,
   type ListItem,
   type ListKind,
   type UserList,
@@ -69,6 +75,8 @@ export default function ListsScreen() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [exportMsg, setExportMsg] = useState<string | null>(null);
   const [whyItemId, setWhyItemId] = useState<string | null>(null);
+  const [whyFresh, setWhyFresh] = useState(false);
+  const [showCheckedByList, setShowCheckedByList] = useState<Record<string, boolean>>({});
 
   const persist = useCallback((next: UserList[]) => {
     setLists(next);
@@ -133,15 +141,34 @@ export default function ListsScreen() {
     setDraft("");
   };
 
+  const closeWhy = () => {
+    setWhyItemId(null);
+    setWhyFresh(false);
+  };
+
+  const rememberShowChecked = (listId: string, on: boolean) => {
+    setShowCheckedByList((prev) => (prev[listId] === on ? prev : { ...prev, [listId]: on }));
+  };
+
+  const clearShowCheckedIfEmpty = (listId: string, items: ListItem[]) => {
+    if (countCheckedItems(items) === 0) rememberShowChecked(listId, false);
+  };
+
   const deleteItem = (itemId: string) => {
     if (!open) return;
-    patch({ items: open.items.filter((row) => row.id !== itemId) });
+    const nextItems = open.items.filter((row) => row.id !== itemId);
+    patch({ items: nextItems });
+    clearShowCheckedIfEmpty(open.id, nextItems);
+    if (whyItemId === itemId) closeWhy();
   };
 
   const deleteList = (id: string) => {
     const next = lists.filter((l) => l.id !== id);
     persist(next);
-    if (openId === id) setOpenId(next[0]?.id ?? null);
+    if (openId === id) {
+      setOpenId(next[0]?.id ?? null);
+      closeWhy();
+    }
     setDeleteId(null);
     setMenuId(null);
   };
@@ -149,20 +176,28 @@ export default function ListsScreen() {
   const toggleCheck = (item: ListItem) => {
     if (!open) return;
     if (item.checked) {
-      patchItem(open.id, item.id, clearCheckOff(item));
-      if (whyItemId === item.id) setWhyItemId(null);
+      const nextItem = clearCheckOff(item);
+      patchItem(open.id, item.id, nextItem);
+      clearShowCheckedIfEmpty(
+        open.id,
+        open.items.map((row) => (row.id === item.id ? nextItem : row)),
+      );
+      if (whyItemId === item.id) closeWhy();
       return;
     }
     const next = markChecked(item, Date.now());
     patchItem(open.id, item.id, next);
-    if (listAsksReason(open) && meta?.checks) setWhyItemId(item.id);
+    if (listAsksReason(open) && meta?.checks) {
+      setWhyItemId(item.id);
+      setWhyFresh(true);
+    }
   };
 
   const saveWhy = (payload: WhySheetSave) => {
     if (!open || !whyItemId) return;
     const item = open.items.find((row) => row.id === whyItemId);
     if (!item) {
-      setWhyItemId(null);
+      closeWhy();
       return;
     }
     patchItem(open.id, item.id, applyCheckOff(item, {
@@ -171,7 +206,26 @@ export default function ListsScreen() {
       website: payload.website,
       checkedAt: item.checkedAt ?? Date.now(),
     }));
-    setWhyItemId(null);
+    closeWhy();
+  };
+
+  const skipWhy = () => {
+    closeWhy();
+  };
+
+  const cancelWhy = () => {
+    if (open && whyItemId && whyFresh) {
+      const item = open.items.find((row) => row.id === whyItemId);
+      if (item?.checked) {
+        const nextItem = clearCheckOff(item);
+        patchItem(open.id, item.id, nextItem);
+        clearShowCheckedIfEmpty(
+          open.id,
+          open.items.map((row) => (row.id === item.id ? nextItem : row)),
+        );
+      }
+    }
+    closeWhy();
   };
 
   const exportCheckOffNotes = async (list: UserList) => {
@@ -200,6 +254,16 @@ export default function ListsScreen() {
   };
 
   const whyItem = open && whyItemId ? open.items.find((row) => row.id === whyItemId) ?? null : null;
+  const showChecked = open ? !!showCheckedByList[open.id] : false;
+  const hideChecked = !!(open && meta && hidesCheckedByDefault(open.kind) && !showChecked);
+  const editorItems = open
+    ? visibleListItems(open.items, { hideChecked, pendingWhyId: whyItemId })
+    : [];
+  const checkedCount = open ? countCheckedItems(open.items) : 0;
+  const showCheckedToggle = !!(
+    open &&
+    shouldShowCheckedToggle(open.kind, open.items, { showChecked, pendingWhyId: whyItemId })
+  );
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="lists-screen">
@@ -266,9 +330,7 @@ export default function ListsScreen() {
                   <View style={styles.cardTitles}>
                     <Text style={styles.cardTitle}>{list.title}</Text>
                     <Text style={[styles.cardMeta, { color: m.accent }]}>
-                      {list.kind === "numbers"
-                        ? `${m.label} · ${formatSignedTotal(sumNumberItems(list.items))}`
-                        : `${m.label} · ${list.items.length} item${list.items.length !== 1 ? "s" : ""}`}
+                      {formatListCardMeta(list)}
                     </Text>
                   </View>
                   <Pressable
@@ -359,7 +421,7 @@ export default function ListsScreen() {
                 </View>
               ) : null}
 
-              {open.items.map((item, idx) => {
+              {editorItems.map((item, idx) => {
                 const parsed = open.kind === "numbers" ? parseNumberLine(item.text) : null;
                 const isNote = open.kind === "numbers" && parsed == null;
                 const reasonLine = formatReasonLine(item);
@@ -391,7 +453,13 @@ export default function ListsScreen() {
                         {item.text}
                       </Text>
                       {reasonLine ? (
-                        <Pressable onPress={() => setWhyItemId(item.id)} testID={`lists-reason-${item.id}`}>
+                        <Pressable
+                          onPress={() => {
+                            setWhyItemId(item.id);
+                            setWhyFresh(false);
+                          }}
+                          testID={`lists-reason-${item.id}`}
+                        >
                           <Text style={styles.reasonLine}>{reasonLine}</Text>
                         </Pressable>
                       ) : null}
@@ -426,6 +494,21 @@ export default function ListsScreen() {
                   <Feather name="plus" size={18} color={colors.textInverse} />
                 </Pressable>
               </View>
+
+              {showCheckedToggle ? (
+                <Pressable
+                  onPress={() => {
+                    if (!open) return;
+                    rememberShowChecked(open.id, !showChecked);
+                  }}
+                  style={styles.showChecked}
+                  testID="lists-show-checked"
+                >
+                  <Text style={styles.showCheckedText}>
+                    {showCheckedToggleLabel(showChecked, checkedCount)}
+                  </Text>
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
         </ScrollView>
@@ -434,7 +517,8 @@ export default function ListsScreen() {
         visible={whyItem != null}
         item={whyItem}
         onSave={saveWhy}
-        onSkip={() => setWhyItemId(null)}
+        onSkip={skipWhy}
+        onCancel={cancelWhy}
       />
     </SafeAreaView>
   );
@@ -574,6 +658,24 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: "line-through", color: colors.textTertiary },
   removeBtn: { padding: 4, marginTop: 2 },
 
+  showChecked: {
+    width: "100%",
+    alignItems: "center",
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  showCheckedText: {
+    color: colors.teal,
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: "700",
+    textAlign: "center",
+    flexShrink: 1,
+  },
   addRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   field: {
     flex: 1,

@@ -17,9 +17,12 @@ import {
   clearCheckOff,
   coerceListItem,
   coerceUserList,
+  countCheckedItems,
   emptyList,
+  formatListCardMeta,
   formatReasonLine,
   formatSignedTotal,
+  hidesCheckedByDefault,
   importTaskNotes,
   isValidWebsite,
   listAsksReason,
@@ -27,8 +30,11 @@ import {
   markChecked,
   normalizeWebsite,
   parseNumberLine,
+  shouldShowCheckedToggle,
+  showCheckedToggleLabel,
   SIGNED_MINUS,
   sumNumberItems,
+  visibleListItems,
 } from "./lists/model";
 import { buildReasonsExport, REASONS_EXPORT_FORMAT, REASONS_EXPORT_SUBDIR } from "./lists/export-reasons";
 import { LISTS_SAVE } from "./lists/save-config";
@@ -277,6 +283,127 @@ assert.deepEqual(exported.items[1], {
 const roundTrip = JSON.parse(JSON.stringify({ id: "i1", text: "Call", checked: true })) as UserList["items"][number];
 assert.equal("checkReason" in roundTrip, false);
 console.log("check-off reasons ok");
+
+assert.equal(hidesCheckedByDefault("checklist"), true);
+assert.equal(hidesCheckedByDefault("packing"), true);
+assert.equal(hidesCheckedByDefault("ranked"), false);
+assert.equal(hidesCheckedByDefault("numbered"), false);
+assert.equal(hidesCheckedByDefault("simple"), false);
+assert.equal(hidesCheckedByDefault("numbers"), false);
+
+const hideItems = [
+  { id: "a", text: "Milk", checked: false },
+  { id: "b", text: "Eggs", checked: true, checkReason: "closed" as const, checkedAt: 1 },
+  { id: "c", text: "Bread", checked: true, checkNote: "store brand", checkedAt: 2 },
+  { id: "d", text: "Butter", checked: false },
+];
+assert.equal(countCheckedItems(hideItems), 2);
+assert.deepEqual(visibleListItems(hideItems, { hideChecked: true }).map((row) => row.id), ["a", "d"]);
+assert.deepEqual(
+  visibleListItems(hideItems, { hideChecked: true, pendingWhyId: "c" }).map((row) => row.id),
+  ["a", "c", "d"],
+);
+assert.deepEqual(visibleListItems(hideItems, { hideChecked: false }).map((row) => row.id), ["a", "b", "c", "d"]);
+assert.equal(hideItems.length, 4);
+assert.equal(hideItems[1]?.checkReason, "closed");
+assert.equal(hideItems[2]?.checkNote, "store brand");
+
+const shown = visibleListItems(hideItems, { hideChecked: false });
+const hiddenExport: UserList = {
+  id: "list_hide",
+  title: "Groceries",
+  kind: "checklist",
+  createdAt: 1,
+  updatedAt: 1,
+  items: hideItems,
+};
+const hiddenNotes = buildReasonsExport(hiddenExport, 50);
+assert.equal(hiddenNotes.items.length, 2);
+assert.equal(hiddenNotes.items[0]?.id, "b");
+assert.equal(hiddenNotes.items[1]?.id, "c");
+assert.equal(shown.length, 4);
+
+assert.equal(
+  formatListCardMeta({ kind: "checklist", items: hideItems }),
+  "Checklist · 2/4",
+);
+assert.equal(
+  formatListCardMeta({ kind: "checklist", items: [] }),
+  "Checklist · 0 items",
+);
+assert.equal(
+  formatListCardMeta({ kind: "simple", items: hideItems }),
+  "Simple · 4 items",
+);
+assert.equal(
+  formatListCardMeta({ kind: "simple", items: [{ id: "x", text: "One", checked: false }] }),
+  "Simple · 1 item",
+);
+assert.equal(
+  formatListCardMeta({
+    kind: "numbers",
+    items: [
+      { id: "n1", text: "+12", checked: true },
+      { id: "n2", text: "-5", checked: false },
+      { id: "n3", text: "rain delay", checked: false },
+    ],
+  }),
+  "Numbers · +7",
+);
+assert.equal(
+  sumNumberItems([
+    { text: "+12" },
+    { text: "-5" },
+    { text: "rain delay" },
+  ]),
+  7,
+);
+assert.equal(
+  sumNumberItems(visibleListItems(
+    [
+      { id: "n1", text: "+12", checked: true },
+      { id: "n2", text: "-5", checked: false },
+    ],
+    { hideChecked: true },
+  )),
+  -5,
+);
+
+const rankedRows = [
+  { id: "r1", text: "Gold", checked: false },
+  { id: "r2", text: "Silver", checked: true },
+  { id: "r3", text: "Bronze", checked: false },
+];
+assert.deepEqual(
+  visibleListItems(rankedRows, { hideChecked: true }).map((row, idx) => `${idx + 1}. ${row.text}`),
+  ["1. Gold", "2. Bronze"],
+);
+
+assert.equal(showCheckedToggleLabel(false, 3), "Show checked (3)");
+assert.equal(showCheckedToggleLabel(true, 3), "Hide checked (3)");
+assert.equal(shouldShowCheckedToggle("checklist", hideItems, { showChecked: false }), true);
+assert.equal(shouldShowCheckedToggle("checklist", hideItems, { showChecked: true }), true);
+assert.equal(
+  shouldShowCheckedToggle("checklist", hideItems, { showChecked: false, pendingWhyId: "b" }),
+  true,
+);
+assert.equal(
+  shouldShowCheckedToggle(
+    "checklist",
+    [{ id: "only", checked: true }],
+    { showChecked: false, pendingWhyId: "only" },
+  ),
+  false,
+);
+assert.equal(shouldShowCheckedToggle("ranked", rankedRows, { showChecked: false }), false);
+assert.equal(shouldShowCheckedToggle("checklist", [{ id: "o", checked: false }], { showChecked: false }), false);
+
+const loadedHidden = coerceUserList(hiddenExport);
+if (!loadedHidden) throw new Error("hidden list");
+assert.equal(loadedHidden.items.length, 4);
+assert.equal(loadedHidden.items.filter((row) => row.checked).length, 2);
+assert.equal(loadedHidden.items[1]?.checkReason, "closed");
+console.log("hide checked items ok");
 
 import { runPersistenceTests } from "./persistence-tests";
 
