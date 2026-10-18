@@ -5,6 +5,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -12,18 +13,32 @@ import {
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { findOsSave, parseOsEntries } from "@/src/save/folder";
+import { findOsSave, parseOsEntries, writeUnderAppFolder } from "@/src/save/folder";
 import { getSaveState } from "@/src/save/controller";
+import { shareDocument } from "@/src/native/session-keep";
 import { storage } from "@/src/utils/storage";
 import { colors, radii, spacing } from "@/src/theme";
 import {
+  buildReasonsExport,
+  REASONS_EXPORT_SUBDIR,
+  reasonsExportFileName,
+} from "@/src/lists/export-reasons";
+import { WhySheet, type WhySheetSave } from "@/src/lists/WhySheet";
+import { LISTS_SAVE } from "@/src/lists/save-config";
+import {
   LIST_KIND_META,
+  applyCheckOff,
+  clearCheckOff,
   emptyList,
+  formatReasonLine,
   formatSignedTotal,
   importTaskNotes,
+  listAsksReason,
+  markChecked,
   newId,
   parseNumberLine,
   sumNumberItems,
+  type ListItem,
   type ListKind,
   type UserList,
 } from "@/src/lists/model";
@@ -50,7 +65,10 @@ export default function ListsScreen() {
   const [lists, setLists] = useState<UserList[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [menuId, setMenuId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [exportMsg, setExportMsg] = useState<string | null>(null);
+  const [whyItemId, setWhyItemId] = useState<string | null>(null);
 
   const persist = useCallback((next: UserList[]) => {
     setLists(next);
@@ -87,11 +105,26 @@ export default function ListsScreen() {
     setOpenId(list.id);
   };
 
+  const patchList = (id: string, partial: Partial<UserList>) => {
+    persist(lists.map((list) =>
+      list.id === id ? { ...list, ...partial, updatedAt: Date.now() } : list,
+    ));
+  };
+
   const patch = (partial: Partial<UserList>) => {
     if (!open) return;
-    persist(lists.map((list) =>
-      list.id === open.id ? { ...list, ...partial, updatedAt: Date.now() } : list,
-    ));
+    patchList(open.id, partial);
+  };
+
+  const patchItem = (listId: string, itemId: string, next: ListItem) => {
+    persist(lists.map((list) => {
+      if (list.id !== listId) return list;
+      return {
+        ...list,
+        updatedAt: Date.now(),
+        items: list.items.map((row) => (row.id === itemId ? next : row)),
+      };
+    }));
   };
 
   const addItem = () => {
@@ -110,7 +143,63 @@ export default function ListsScreen() {
     persist(next);
     if (openId === id) setOpenId(next[0]?.id ?? null);
     setDeleteId(null);
+    setMenuId(null);
   };
+
+  const toggleCheck = (item: ListItem) => {
+    if (!open) return;
+    if (item.checked) {
+      patchItem(open.id, item.id, clearCheckOff(item));
+      if (whyItemId === item.id) setWhyItemId(null);
+      return;
+    }
+    const next = markChecked(item, Date.now());
+    patchItem(open.id, item.id, next);
+    if (listAsksReason(open) && meta?.checks) setWhyItemId(item.id);
+  };
+
+  const saveWhy = (payload: WhySheetSave) => {
+    if (!open || !whyItemId) return;
+    const item = open.items.find((row) => row.id === whyItemId);
+    if (!item) {
+      setWhyItemId(null);
+      return;
+    }
+    patchItem(open.id, item.id, applyCheckOff(item, {
+      checkReason: payload.checkReason,
+      checkNote: payload.checkNote,
+      website: payload.website,
+      checkedAt: item.checkedAt ?? Date.now(),
+    }));
+    setWhyItemId(null);
+  };
+
+  const exportCheckOffNotes = async (list: UserList) => {
+    setExportMsg(null);
+    const folderUri = getSaveState().folderUri;
+    if (!folderUri) {
+      setExportMsg("Pick a save folder first.");
+      return;
+    }
+    const exportedAt = Date.now();
+    const payload = buildReasonsExport(list, exportedAt);
+    const fileName = reasonsExportFileName(list, exportedAt);
+    try {
+      const uri = await writeUnderAppFolder(
+        folderUri,
+        LISTS_SAVE,
+        [REASONS_EXPORT_SUBDIR],
+        fileName,
+        JSON.stringify(payload) + "\n",
+      );
+      const shared = await shareDocument(uri, "application/json", "Export check-off notes");
+      if (!shared) setExportMsg("Saved, but the share sheet didn't open.");
+    } catch (e) {
+      setExportMsg(e instanceof Error ? e.message : "Couldn't export notes.");
+    }
+  };
+
+  const whyItem = open && whyItemId ? open.items.find((row) => row.id === whyItemId) ?? null : null;
 
   return (
     <SafeAreaView style={styles.root} edges={["top"]} testID="lists-screen">
@@ -169,7 +258,7 @@ export default function ListsScreen() {
             return (
               <Pressable
                 key={list.id}
-                onPress={() => { setOpenId(list.id); setDeleteId(null); }}
+                onPress={() => { setOpenId(list.id); setDeleteId(null); setMenuId(null); }}
                 style={[styles.card, isOpen && { borderColor: m.accent }]}
               >
                 <View style={styles.cardHeader}>
@@ -183,23 +272,64 @@ export default function ListsScreen() {
                     </Text>
                   </View>
                   <Pressable
-                    onPress={(e) => { e.stopPropagation(); setDeleteId(isDeleting ? null : list.id); }}
+                    onPress={(e) => {
+                      e.stopPropagation();
+                      const next = menuId === list.id ? null : list.id;
+                      setMenuId(next);
+                      setDeleteId(null);
+                      setExportMsg(null);
+                    }}
                     hitSlop={10}
                     style={styles.moreBtn}
+                    testID={`lists-menu-${list.id}`}
                   >
                     <Feather name="more-horizontal" size={18} color={colors.textTertiary} />
                   </Pressable>
                 </View>
 
-                {isDeleting ? (
-                  <View style={styles.deleteRow}>
-                    <Text style={styles.deletePrompt}>Delete this list?</Text>
-                    <Pressable onPress={() => deleteList(list.id)} style={styles.deleteBtn}>
-                      <Text style={styles.deleteBtnText}>Delete</Text>
-                    </Pressable>
-                    <Pressable onPress={() => setDeleteId(null)} style={styles.cancelBtn}>
-                      <Text style={styles.cancelBtnText}>Cancel</Text>
-                    </Pressable>
+                {menuId === list.id ? (
+                  <View style={styles.menu}>
+                    {LIST_KIND_META[list.kind].checks ? (
+                      <>
+                        <View style={styles.menuRow}>
+                          <Text style={styles.menuLabel}>Ask why when checking off</Text>
+                          <Switch
+                            value={listAsksReason(list)}
+                            onValueChange={(on) => patchList(list.id, { askReason: on })}
+                            trackColor={{ false: colors.trackOff, true: colors.teal }}
+                            thumbColor={colors.thumbOn}
+                            testID={`lists-ask-reason-${list.id}`}
+                          />
+                        </View>
+                        <Pressable
+                          onPress={() => void exportCheckOffNotes(list)}
+                          style={styles.menuAction}
+                          testID={`lists-export-reasons-${list.id}`}
+                        >
+                          <Feather name="share" size={16} color={colors.teal} />
+                          <Text style={styles.menuActionText}>Export check-off notes</Text>
+                        </Pressable>
+                      </>
+                    ) : null}
+                    {exportMsg && menuId === list.id ? (
+                      <Text style={styles.menuMsg}>{exportMsg}</Text>
+                    ) : null}
+                    {isDeleting ? (
+                      <View style={styles.deleteRow}>
+                        <Text style={styles.deletePrompt}>Delete this list?</Text>
+                        <Pressable onPress={() => deleteList(list.id)} style={styles.deleteBtn}>
+                          <Text style={styles.deleteBtnText}>Delete</Text>
+                        </Pressable>
+                        <Pressable onPress={() => setDeleteId(null)} style={styles.cancelBtn}>
+                          <Text style={styles.cancelBtnText}>Cancel</Text>
+                        </Pressable>
+                      </View>
+                    ) : (
+                      <Pressable onPress={() => setDeleteId(list.id)} style={styles.menuAction}>
+                        <Feather name="trash-2" size={16} color={colors.danger} />
+                        <Text style={styles.deleteBtnText}>Delete list</Text>
+                      </Pressable>
+                    )}
                   </View>
                 ) : null}
               </Pressable>
@@ -232,6 +362,7 @@ export default function ListsScreen() {
               {open.items.map((item, idx) => {
                 const parsed = open.kind === "numbers" ? parseNumberLine(item.text) : null;
                 const isNote = open.kind === "numbers" && parsed == null;
+                const reasonLine = formatReasonLine(item);
                 return (
                   <View key={item.id} style={styles.row}>
                     {open.kind === "numbers" ? (
@@ -240,29 +371,31 @@ export default function ListsScreen() {
                       </Text>
                     ) : meta.checks ? (
                       <Pressable
-                        onPress={() =>
-                          patch({
-                            items: open.items.map((row) =>
-                              row.id === item.id ? { ...row, checked: !row.checked } : row,
-                            ),
-                          })
-                        }
+                        onPress={() => toggleCheck(item)}
                         style={[styles.check, item.checked && { backgroundColor: meta.accent, borderColor: meta.accent }]}
+                        testID={`lists-check-${item.id}`}
                       >
                         {item.checked ? <Feather name="check" size={13} color={colors.textInverse} /> : null}
                       </Pressable>
                     ) : (
                       <Text style={[styles.num, { color: meta.accent }]}>{idx + 1}.</Text>
                     )}
-                    <Text
-                      style={[
-                        open.kind === "numbers" ? styles.numbersItemText : styles.itemText,
-                        item.checked && styles.done,
-                        isNote && styles.noteText,
-                      ]}
-                    >
-                      {item.text}
-                    </Text>
+                    <View style={styles.itemCol}>
+                      <Text
+                        style={[
+                          open.kind === "numbers" ? styles.numbersItemText : styles.itemText,
+                          item.checked && styles.done,
+                          isNote && styles.noteText,
+                        ]}
+                      >
+                        {item.text}
+                      </Text>
+                      {reasonLine ? (
+                        <Pressable onPress={() => setWhyItemId(item.id)} testID={`lists-reason-${item.id}`}>
+                          <Text style={styles.reasonLine}>{reasonLine}</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                     {open.kind === "numbers" ? (
                       isNote ? <Text style={styles.noteTag}>note</Text> : null
                     ) : (
@@ -297,6 +430,12 @@ export default function ListsScreen() {
           ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      <WhySheet
+        visible={whyItem != null}
+        item={whyItem}
+        onSave={saveWhy}
+        onSkip={() => setWhyItemId(null)}
+      />
     </SafeAreaView>
   );
 }
@@ -361,7 +500,14 @@ const styles = StyleSheet.create({
   cardMeta: { fontSize: 13, fontWeight: "600", marginTop: 1 },
   moreBtn: { padding: 4 },
 
-  deleteRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.borderSubtle },
+  menu: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderColor: colors.borderSubtle, gap: 8 },
+  menuRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  menuLabel: { color: colors.text, fontSize: 16, lineHeight: 22, flex: 1, flexShrink: 1 },
+  menuAction: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+  menuActionText: { color: colors.teal, fontSize: 16, fontWeight: "600", flexShrink: 1 },
+  menuMsg: { color: colors.gold, fontSize: 14, lineHeight: 20, flexShrink: 1 },
+
+  deleteRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 4 },
   deletePrompt: { color: colors.textSecondary, fontSize: 13, flex: 1 },
   deleteBtn: { paddingHorizontal: 12, paddingVertical: 5, backgroundColor: colors.dangerMuted, borderRadius: radii.pill },
   deleteBtnText: { color: colors.danger, fontSize: 13, fontWeight: "700" },
@@ -418,8 +564,10 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   num: { fontWeight: "800", minWidth: 28, fontSize: 16, lineHeight: 24, flexShrink: 0 },
-  itemText: { color: colors.text, fontSize: 16, lineHeight: 24, flex: 1, flexShrink: 1 },
-  numbersItemText: { color: colors.text, fontSize: 20, lineHeight: 28, flex: 1, flexShrink: 1 },
+  itemCol: { flex: 1, flexShrink: 1, minWidth: 0, gap: 2 },
+  itemText: { color: colors.text, fontSize: 16, lineHeight: 24, flexShrink: 1 },
+  reasonLine: { color: colors.textTertiary, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  numbersItemText: { color: colors.text, fontSize: 20, lineHeight: 28, flexShrink: 1 },
   noteText: { color: colors.textTertiary },
   noteTag: { color: colors.textTertiary, fontSize: 11, fontWeight: "700", marginTop: 6, flexShrink: 0 },
   itemEmoji: { fontSize: 14, marginTop: 4, flexShrink: 0 },

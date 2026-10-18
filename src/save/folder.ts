@@ -147,15 +147,40 @@ export async function pickFolder(): Promise<string | null> {
   }
 }
 
-export async function resolveTypeDir(
+export async function resolveAppDir(
   rootUri: string,
-  config: SaveFolderConfig,
+  config: Pick<SaveFolderConfig, "rootFolder" | "appFolder">,
 ): Promise<string> {
   let dir = rootUri;
   if (config.rootFolder) dir = await ensureDir(dir, config.rootFolder);
   if (config.appFolder) dir = await ensureDir(dir, config.appFolder);
+  return dir;
+}
+
+export async function resolveTypeDir(
+  rootUri: string,
+  config: SaveFolderConfig,
+): Promise<string> {
+  let dir = await resolveAppDir(rootUri, config);
   if (config.type) dir = await ensureDir(dir, config.type);
   return dir;
+}
+
+/** Write a file under OS/<App>/<extra...>/, not the live Lists.json type folder. */
+export async function writeUnderAppFolder(
+  rootUri: string,
+  config: Pick<SaveFolderConfig, "rootFolder" | "appFolder">,
+  extraFolders: readonly string[],
+  fileName: string,
+  text: string,
+): Promise<string> {
+  let dir = await resolveAppDir(rootUri, config);
+  for (const name of extraFolders) {
+    if (name) dir = await ensureDir(dir, name);
+  }
+  const uri = await ensureFile(dir, fileName);
+  await FileSystem.writeAsStringAsync(uri, text);
+  return uri;
 }
 
 export async function readLive(
