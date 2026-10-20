@@ -334,10 +334,10 @@ assert.match(sessionKeep, /AndroidKeyStore/);
 assert.equal(sessionKeep.includes("putString(\"seed\""), false);
 assert.match(sessionPlugin, /moveTaskToBack\(true\)/);
 
-assert.equal(pkg.version, "1.1.7");
-assert.equal(app.expo.version, "1.1.7");
-assert.equal(app.expo.android.versionCode, 9);
-assert.equal(app.expo.ios.buildNumber, "7");
+assert.equal(pkg.version, "1.1.8");
+assert.equal(app.expo.version, "1.1.8");
+assert.equal(app.expo.android.versionCode, 10);
+assert.equal(app.expo.ios.buildNumber, "8");
 assert.match(sessionKeep, /fun shareDocument/);
 assert.match(sessionKeep, /Intent\.ACTION_SEND/);
 assert.match(sessionKeep, /megalist_derived_wrap_v2/);

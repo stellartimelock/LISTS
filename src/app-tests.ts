@@ -405,6 +405,23 @@ assert.equal(loadedHidden.items.filter((row) => row.checked).length, 2);
 assert.equal(loadedHidden.items[1]?.checkReason, "closed");
 console.log("hide checked items ok");
 
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const decodeUriComponent = require("decode-uri-component") as (value: string) => string;
+const uuid = require("uuid") as { v4: () => string };
+const queryString = require("query-string") as {
+  parse: (value: string) => Record<string, unknown>;
+  stringify: (value: Record<string, unknown>) => string;
+};
+assert.equal(typeof decodeUriComponent, "function");
+assert.equal(decodeUriComponent("a%20b"), "a b");
+assert.equal(typeof uuid.v4, "function");
+assert.match(uuid.v4(), /^[0-9a-f-]{36}$/i);
+assert.equal(queryString.parse("?a=b%20c").a, "b c");
+assert.equal(queryString.stringify({ a: "b c" }), "a=b%20c");
+console.log("security overrides ok");
+
 import { runPersistenceTests } from "./persistence-tests";
 
 runPersistenceTests().catch((err) => {

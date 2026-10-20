@@ -1,7 +1,7 @@
 {
   "name": "lists",
   "main": "./index.js",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
@@ -31,6 +31,7 @@
     "expo-splash-screen": "~57.0.5",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.1",
+    "decode-uri-component": "file:vendor/decode-uri-component",
     "fast-text-encoding": "^1.0.6",
     "react": "^19.2.3",
     "react-native": "^0.86.0",
@@ -47,6 +48,10 @@
     "@types/react": "~19.1.0",
     "tsx": "^4.20.5",
     "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "decode-uri-component": "$decode-uri-component",
+    "uuid": "11.1.1"
   },
   "private": true
 }
