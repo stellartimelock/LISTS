@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.7 (versionCode 9, iOS buildNumber 7)
+- Current version: 1.1.8 (versionCode 10, iOS buildNumber 8)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.7 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.8 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -144,3 +144,4 @@ When it is time, and only when that PC is free: on `DESKTOP-DEQ5CA9` run `bash /
 - When a requested draft is ready and local checks pass, squash-merge it. Do not wait for an approval card.
 - GitHub Actions often does not start because of an account spending limit. That is not a code failure.
 - Local verify in this repo: `npm test` then `npx tsc --noEmit`.
+- Transitive security: override `uuid` to 11.1.1 and `decode-uri-component` to the CJS vendor of 0.5.0. Do not bump expo-router to 58 while this app is on Expo SDK 57.
