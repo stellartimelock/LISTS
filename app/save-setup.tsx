@@ -21,11 +21,12 @@ import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret
 import { Branding } from "@/src/branding";
 import { useToast } from "@/src/components/Toast";
 import { androidKeystorePort, hasWrappedKey } from "@/src/native/session-keep";
-import { adoptFolder, getSaveState } from "@/src/save/controller";
+import { adoptFolder, declineRelocate, getSaveState, shouldOfferRelocate } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
 import { colors, radii, spacing } from "@/src/theme";
-import { hydrateStorage } from "@/src/utils/storage";
+import { LISTS_APP_FOLDER } from "@/src/lists/save-config";
+import { flushStorage, holdStorage, reloadStorage } from "@/src/utils/storage";
 
 type SeedTab = "seed" | "phrase";
 type Step = "folder" | "key";
@@ -43,6 +44,8 @@ export default function SaveSetupScreen() {
   const [folderLabel, setFolderLabel] = useState<string | null>(null);
   const [folderBusy, setFolderBusy] = useState(false);
   const [folderError, setFolderError] = useState<string | null>(null);
+  /** One-time offer: the kept folder is an older pick (STL_CORE relocateOffer). */
+  const [relocate, setRelocate] = useState(false);
 
   // --- Key step ---
   const [tab, setTab] = useState<SeedTab>("seed");
@@ -64,7 +67,11 @@ export default function SaveSetupScreen() {
       if (!live) return;
       setWalletInstalled(installed);
       const saved = getSaveState();
-      if (saved.phase === "ready" && saved.folderUri) {
+      if (saved.phase === "ready" && saved.folderUri && (await shouldOfferRelocate())) {
+        if (!live) return;
+        setRelocate(true);
+        setFolderLabel(labelForFolderUri(saved.folderUri));
+      } else if (saved.phase === "ready" && saved.folderUri) {
         setFolderUri(saved.folderUri);
         setFolderLabel(labelForFolderUri(saved.folderUri));
         setStep("key");
@@ -87,11 +94,14 @@ export default function SaveSetupScreen() {
     try {
       const uri = await pickFolder();
       if (!uri) {
-        setFolderError(`Choose ${SUGGESTED_SAVE_FOLDER} so this app can keep that folder.`);
+        setFolderError(`Choose ${SUGGESTED_SAVE_FOLDER} so Mega List can save there.`);
         return;
       }
+      await flushStorage();
       await adoptFolder(uri);
-      await hydrateStorage();
+      holdStorage(false);
+      await reloadStorage();
+      setRelocate(false);
       setFolderUri(uri);
       setFolderLabel(labelForFolderUri(uri));
     } catch (e) {
@@ -99,6 +109,16 @@ export default function SaveSetupScreen() {
     } finally {
       setFolderBusy(false);
     }
+  };
+
+  const notNow = async () => {
+    await declineRelocate();
+    holdStorage(false);
+    await reloadStorage();
+    setRelocate(false);
+    const saved = getSaveState();
+    setFolderUri(saved.folderUri);
+    await proceedToKey();
   };
 
   const proceedToKey = async () => {
@@ -214,7 +234,7 @@ export default function SaveSetupScreen() {
     return (
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <View style={styles.boot}>
-          <ActivityIndicator color={colors.teal} />
+          <ActivityIndicator color={colors.gold} />
         </View>
       </SafeAreaView>
     );
@@ -227,13 +247,21 @@ export default function SaveSetupScreen() {
           <View style={styles.headerRow}>
             <Text style={styles.stepBadge}>Step 1 of 2</Text>
           </View>
-          <Feather name="folder" size={32} color={colors.teal} />
-          <Text style={styles.title}>Save location</Text>
-          <Text style={styles.body}>
-            Suggested folder: {SUGGESTED_SAVE_FOLDER}. Lists already in a folder you chose stay where they are.
-          </Text>
+          <Feather name="folder" size={32} color={colors.gold} />
+          <Text style={styles.title}>{relocate ? "New save folder" : "Save location"}</Text>
+          {relocate ? (
+            <Text style={styles.body}>
+              Mega List now saves to {SUGGESTED_SAVE_FOLDER}/{LISTS_APP_FOLDER}. Tap the button and pick the{" "}
+              {SUGGESTED_SAVE_FOLDER} folder once. Your lists come along. Old files stay where they are.
+            </Text>
+          ) : (
+            <Text style={styles.body}>
+              Mega List saves to {SUGGESTED_SAVE_FOLDER}/{LISTS_APP_FOLDER}. Tap the button and pick the{" "}
+              {SUGGESTED_SAVE_FOLDER} folder. Lists already saved in other folders are copied in, never moved.
+            </Text>
+          )}
 
-          {folderLabel ? (
+          {folderLabel && !relocate ? (
             <View style={styles.successRow}>
               <Feather name="check-circle" size={18} color={colors.success} />
               <Text style={styles.successText}>{folderLabel}</Text>
@@ -247,9 +275,15 @@ export default function SaveSetupScreen() {
             testID="save-setup-choose"
           >
             {folderBusy
-              ? <ActivityIndicator color={colors.teal} />
-              : <Text style={styles.btnOutlineText}>{folderLabel ? "Change folder" : "Choose folder"}</Text>}
+              ? <ActivityIndicator color={colors.gold} />
+              : <Text style={styles.btnOutlineText}>{relocate ? `Pick ${SUGGESTED_SAVE_FOLDER}` : folderLabel ? "Change folder" : "Choose folder"}</Text>}
           </Pressable>
+
+          {relocate ? (
+            <Pressable onPress={() => void notNow()} style={styles.linkBtn} testID="save-setup-relocate-later">
+              <Text style={styles.linkText}>Not now — keep {folderLabel ?? "the current folder"}</Text>
+            </Pressable>
+          ) : null}
 
           {folderError ? <Text style={styles.error}>{folderError}</Text> : null}
 
@@ -315,7 +349,7 @@ export default function SaveSetupScreen() {
         <View style={styles.headerRow}>
           <Text style={styles.stepBadge}>Step 2 of 2</Text>
         </View>
-        <Feather name="lock" size={32} color={colors.teal} />
+        <Feather name="lock" size={32} color={colors.gold} />
         <Text style={styles.title}>Your Stellar key</Text>
         <Text style={styles.body}>
           The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint unlock. The seed itself is never saved.
@@ -342,7 +376,7 @@ export default function SaveSetupScreen() {
             testID="save-setup-from-wallet"
           >
             {keyBusy === "wallet"
-              ? <ActivityIndicator color={colors.teal} />
+              ? <ActivityIndicator color={colors.gold} />
               : <Text style={styles.btnOutlineText}>From StellarTimeLock</Text>}
           </Pressable>
         ) : null}
@@ -354,7 +388,7 @@ export default function SaveSetupScreen() {
           testID="save-setup-create-key"
         >
           {keyBusy === "generate"
-            ? <ActivityIndicator color={colors.teal} />
+            ? <ActivityIndicator color={colors.gold} />
             : <Text style={styles.btnOutlineText}>Create a new key</Text>}
         </Pressable>
 
@@ -445,48 +479,48 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: "row", alignItems: "center" },
   stepBadge: {
-    color: colors.teal,
-    fontSize: 13,
+    color: colors.gold,
+    fontSize: 18,
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
-    backgroundColor: colors.tealMuted,
+    backgroundColor: colors.goldMuted,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.pill,
   },
   title: { color: colors.text, fontSize: 24, fontWeight: "800", flexShrink: 1 },
-  body: { color: colors.textSecondary, fontSize: 17, lineHeight: 24, flexShrink: 1 },
+  body: { color: colors.textSecondary, fontSize: 20, lineHeight: 28, flexShrink: 1 },
 
   successRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  successText: { color: colors.success, fontSize: 16, flex: 1, flexShrink: 1 },
+  successText: { color: colors.success, fontSize: 20, flex: 1, flexShrink: 1 },
 
   btn: {
     width: "100%",
-    backgroundColor: colors.teal,
+    backgroundColor: colors.gold,
     borderRadius: radii.lg,
     paddingVertical: 13,
     alignItems: "center",
   },
-  btnText: { color: colors.textInverse, fontSize: 17, fontWeight: "700" },
+  btnText: { color: colors.textInverse, fontSize: 20, fontWeight: "700" },
   btnDisabled: { opacity: 0.4 },
   btnOutline: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: colors.teal,
+    borderColor: colors.gold,
   },
-  btnOutlineText: { color: colors.teal, fontSize: 17, fontWeight: "700" },
+  btnOutlineText: { color: colors.gold, fontSize: 20, fontWeight: "700" },
 
   tabs: { flexDirection: "row", borderRadius: radii.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   tab: { flex: 1, paddingVertical: 10, alignItems: "center", backgroundColor: colors.surface },
-  tabOn: { backgroundColor: colors.teal },
-  tabText: { color: colors.textTertiary, fontSize: 15, fontWeight: "600" },
+  tabOn: { backgroundColor: colors.gold },
+  tabText: { color: colors.textTertiary, fontSize: 20, fontWeight: "600" },
   tabTextOn: { color: colors.textInverse },
 
   field: {
     width: "100%",
     color: colors.text,
-    fontSize: 16,
+    fontSize: 20,
     backgroundColor: colors.surface,
     borderRadius: radii.md,
     paddingHorizontal: 12,
@@ -498,14 +532,14 @@ const styles = StyleSheet.create({
 
   divider: { flexDirection: "row", alignItems: "center", gap: 10 },
   dividerLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  dividerText: { color: colors.textTertiary, fontSize: 14 },
+  dividerText: { color: colors.textTertiary, fontSize: 18 },
 
   boot: { flex: 1, alignItems: "center", justifyContent: "center" },
-  error: { color: colors.gold, fontSize: 15, lineHeight: 22, flexShrink: 1 },
+  error: { color: colors.gold, fontSize: 20, lineHeight: 28, flexShrink: 1 },
 
   linkBtn: { alignItems: "center", paddingVertical: 8 },
-  linkText: { color: colors.textTertiary, fontSize: 15 },
-  byline: { color: colors.textTertiary, fontSize: 14, textAlign: "center", marginTop: 8 },
+  linkText: { color: colors.textTertiary, fontSize: 20 },
+  byline: { color: colors.textTertiary, fontSize: 18, textAlign: "center", marginTop: 8 },
 
   seedBox: {
     backgroundColor: colors.surface,
@@ -514,7 +548,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.gold,
   },
-  seedText: { color: colors.gold, fontSize: 15, lineHeight: 22, letterSpacing: 0.5, fontFamily: "monospace" },
+  seedText: { color: colors.gold, fontSize: 20, lineHeight: 28, letterSpacing: 0.5, fontFamily: "monospace" },
 
   checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   checkBox: {
@@ -522,12 +556,12 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.teal,
+    borderColor: colors.gold,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
     marginTop: 1,
   },
-  checkBoxOn: { backgroundColor: colors.teal },
-  checkLabel: { color: colors.text, fontSize: 16, lineHeight: 22, flex: 1, flexShrink: 1 },
+  checkBoxOn: { backgroundColor: colors.gold },
+  checkLabel: { color: colors.text, fontSize: 20, lineHeight: 28, flex: 1, flexShrink: 1 },
 });

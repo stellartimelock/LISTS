@@ -15,8 +15,17 @@ let persistError: Error | null = null;
 
 const listeners = new Set<() => void>();
 
-export function configureStorage(next: SaveFolderConfig): void {
+/** Optional hook run after the live file loads (Lists: copy-only legacy merge). */
+export type HydrateHook = (
+  folderUri: string,
+  entries: Record<string, unknown>,
+) => Promise<{ entries: Record<string, unknown>; changed: boolean }>;
+
+let hydrateHook: HydrateHook | null = null;
+
+export function configureStorage(next: SaveFolderConfig, hook?: HydrateHook): void {
   config = next;
+  hydrateHook = hook ?? null;
 }
 
 export function subscribeStorage(listener: () => void): () => void {
@@ -34,8 +43,18 @@ export function getPersistError(): Error | null {
   return persistError;
 }
 
+let held = false;
+
+/**
+ * Hold loading and writing while the one-time relocate offer is open, so the
+ * old folder does not get a new Lists/ folder before the user answers.
+ */
+export function holdStorage(on: boolean): void {
+  held = on;
+}
+
 export async function hydrateStorage(): Promise<void> {
-  if (loaded) return;
+  if (loaded || held) return;
   const folder = getSaveState().folderUri;
   if (!folder || !config) {
     loaded = true;
@@ -52,8 +71,40 @@ export async function hydrateStorage(): Promise<void> {
   } catch {
     entries = {};
   }
+  let merged = false;
+  if (hydrateHook) {
+    try {
+      const result = await hydrateHook(folder, entries);
+      if (result.changed) {
+        entries = result.entries;
+        merged = true;
+      }
+    } catch {
+      /* old files are optional; the live save stays as loaded */
+    }
+  }
   loaded = true;
+  if (merged) schedulePersist();
   emit();
+}
+
+/** Write any pending change now (before switching folders). */
+export async function flushStorage(): Promise<void> {
+  if (!persistTimer) return;
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  await flush().catch(() => undefined);
+}
+
+/** Load again from the current folder (after the folder changed). */
+export async function reloadStorage(): Promise<void> {
+  if (persistTimer) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  loaded = false;
+  entries = {};
+  await hydrateStorage();
 }
 
 function serialize(): string {
@@ -69,7 +120,7 @@ function serialize(): string {
 
 async function flush(): Promise<void> {
   const folder = getSaveState().folderUri;
-  if (!folder || !config) return;
+  if (!folder || !config || held || !loaded) return;
   try {
     await writeLive(folder, config, serialize());
     persistError = null;

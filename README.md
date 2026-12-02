@@ -1,6 +1,6 @@
 # Mega List
 
-Several kinds of lists (checklist, packing, ranked, numbered, simple). Not only to-dos.
+Several kinds of lists (checklist, shopping, packing, routine, ranked, wishlist, gifts, bucket list, reading/watch, numbered, simple, ideas, numbers). Not only to-dos.
 
 Package: `com.stellartimelock.lists`  
-Suggested save folder: `StellarTimeLock backups/Mega List`. Existing lists under `OS/Lists/lists` are read unchanged.
+Auto-saves to `StellarTimeLock backups/Lists/`. Older saves under `OS/Lists/lists` are read (copy-only), never moved or deleted.

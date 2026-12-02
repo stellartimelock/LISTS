@@ -36,7 +36,7 @@ import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
 import { colors, radii, spacing } from "@/src/theme";
-import { hydrateStorage, setItemNow, storage } from "@/src/utils/storage";
+import { flushStorage, reloadStorage, setItemNow, storage } from "@/src/utils/storage";
 import * as FileSystem from "expo-file-system/legacy";
 
 // ── Other apps ────────────────────────────────────────────────────────────────
@@ -83,8 +83,9 @@ export default function SettingsScreen() {
     try {
       const uri = await pickFolder();
       if (!uri) { setFolderMsg("No folder chosen."); return; }
+      await flushStorage();
       await adoptFolder(uri);
-      await hydrateStorage();
+      await reloadStorage();
       setFolderLabel(labelForFolderUri(uri));
       setFolderMsg("Folder updated.");
     } catch (e) {
@@ -212,7 +213,7 @@ export default function SettingsScreen() {
             style={styles.rowBtn}
             testID="settings-import-lists"
           >
-            {importBusy ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="download" size={16} color={colors.teal} />}
+            {importBusy ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="download" size={20} color={colors.gold} />}
             <Text style={styles.rowBtnText}>Import lists</Text>
           </Pressable>
         </View>
@@ -221,14 +222,14 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Save folder</Text>
           {folderLabel ? <Text style={styles.meta}>{folderLabel}</Text> : null}
-          <Text style={styles.meta}>Suggested: {SUGGESTED_SAVE_FOLDER}</Text>
+          <Text style={styles.meta}>Mega List saves to {SUGGESTED_SAVE_FOLDER}/Lists. Old folders are only read, never changed.</Text>
           {folderMsg ? (
             <Text style={[styles.meta, { color: folderMsg === "Folder updated." ? colors.success : colors.gold }]}>
               {folderMsg}
             </Text>
           ) : null}
           <Pressable onPress={() => void changeFolder()} disabled={folderBusy} style={styles.rowBtn}>
-            {folderBusy ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="folder" size={16} color={colors.teal} />}
+            {folderBusy ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="folder" size={20} color={colors.gold} />}
             <Text style={styles.rowBtnText}>Change save folder</Text>
           </Pressable>
         </View>
@@ -288,7 +289,7 @@ export default function SettingsScreen() {
               )}
               {walletInstalled ? (
                 <Pressable onPress={() => void fromWallet()} disabled={!!seedBusy} style={[styles.rowBtn, !!seedBusy && styles.btnDisabled]}>
-                  {seedBusy === "wallet" ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="external-link" size={16} color={colors.teal} />}
+                  {seedBusy === "wallet" ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="external-link" size={20} color={colors.gold} />}
                   <Text style={styles.rowBtnText}>From StellarTimeLock</Text>
                 </Pressable>
               ) : null}
@@ -298,7 +299,7 @@ export default function SettingsScreen() {
             </View>
           ) : (
             <Pressable onPress={() => void openSeedEntry()} style={styles.rowBtn}>
-              <Feather name="key" size={16} color={colors.teal} />
+              <Feather name="key" size={20} color={colors.gold} />
               <Text style={styles.rowBtnText}>Re-enter / replace key</Text>
             </Pressable>
           )}
@@ -310,11 +311,11 @@ export default function SettingsScreen() {
             While Mega List is open the key stays in memory. After you leave, ask again on the option you pick.
           </Text>
           <Pressable onPress={() => void chooseLock("timeout")} style={styles.rowBtn} testID="settings-lock-timeout">
-            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={16} color={colors.teal} />
+            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={20} color={colors.gold} />
             <Text style={styles.rowBtnText}>15 minutes in background</Text>
           </Pressable>
           <Pressable onPress={() => void chooseLock("until-lock")} style={styles.rowBtn} testID="settings-lock-until">
-            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={16} color={colors.teal} />
+            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={20} color={colors.gold} />
             <Text style={styles.rowBtnText}>Until the phone locks</Text>
           </Pressable>
         </View>
@@ -343,7 +344,7 @@ export default function SettingsScreen() {
 
         {/* Sign out */}
         <Pressable onPress={signOut} style={styles.dangerBtn}>
-          <Feather name="log-out" size={16} color={colors.danger} />
+          <Feather name="log-out" size={20} color={colors.danger} />
           <Text style={styles.dangerText}>Sign out</Text>
         </Pressable>
       </ScrollView>
@@ -358,7 +359,7 @@ const styles = StyleSheet.create({
 
   topRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 4 },
   backBtn: { padding: 4 },
-  heading: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  heading: { color: colors.text, fontSize: 26, fontWeight: "800" },
 
   section: {
     backgroundColor: colors.surface,
@@ -368,24 +369,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  sectionTitle: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  body: { color: colors.textSecondary, fontSize: 15, lineHeight: 22 },
-  meta: { color: colors.textTertiary, fontSize: 14 },
+  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: "700" },
+  body: { color: colors.textSecondary, fontSize: 20, lineHeight: 28 },
+  meta: { color: colors.textTertiary, fontSize: 18 },
 
   rowBtn: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
-  rowBtnText: { color: colors.teal, fontSize: 16, fontWeight: "600" },
+  rowBtnText: { color: colors.gold, fontSize: 20, fontWeight: "600" },
 
   seedEntry: { gap: 10 },
   tabs: { flexDirection: "row", borderRadius: radii.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   tab: { flex: 1, paddingVertical: 9, alignItems: "center", backgroundColor: colors.surface },
-  tabOn: { backgroundColor: colors.teal },
-  tabText: { color: colors.textTertiary, fontSize: 14, fontWeight: "600" },
+  tabOn: { backgroundColor: colors.gold },
+  tabText: { color: colors.textTertiary, fontSize: 18, fontWeight: "600" },
   tabTextOn: { color: colors.textInverse },
 
   field: {
     width: "100%",
     color: colors.text,
-    fontSize: 15,
+    fontSize: 20,
     backgroundColor: colors.background,
     borderRadius: radii.md,
     paddingHorizontal: 12,
@@ -397,16 +398,16 @@ const styles = StyleSheet.create({
 
   btn: {
     width: "100%",
-    backgroundColor: colors.teal,
+    backgroundColor: colors.gold,
     borderRadius: radii.lg,
     paddingVertical: 12,
     alignItems: "center",
   },
-  btnText: { color: colors.textInverse, fontSize: 15, fontWeight: "700" },
+  btnText: { color: colors.textInverse, fontSize: 20, fontWeight: "700" },
   btnDisabled: { opacity: 0.4 },
 
   linkBtn: { alignItems: "center", paddingVertical: 6 },
-  linkText: { color: colors.textTertiary, fontSize: 14 },
+  linkText: { color: colors.textTertiary, fontSize: 18 },
 
   appRow: {
     flexDirection: "row",
@@ -416,10 +417,10 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  appEmoji: { fontSize: 22 },
+  appEmoji: { fontSize: 26 },
   appInfo: { flex: 1 },
-  appName: { color: colors.text, fontSize: 16, fontWeight: "700" },
-  appTagline: { color: colors.textTertiary, fontSize: 14 },
+  appName: { color: colors.text, fontSize: 20, fontWeight: "700" },
+  appTagline: { color: colors.textTertiary, fontSize: 18 },
 
   dangerBtn: {
     flexDirection: "row",
@@ -431,5 +432,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.dangerOutline,
   },
-  dangerText: { color: colors.danger, fontSize: 16, fontWeight: "700" },
+  dangerText: { color: colors.danger, fontSize: 20, fontWeight: "700" },
 });

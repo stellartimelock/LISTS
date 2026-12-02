@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.1.8 (versionCode 10, iOS buildNumber 8)
+- Current version: 1.2.0 (versionCode 11, iOS buildNumber 9)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.1.8 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.0 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -31,7 +31,7 @@ Pulled out of Stellar OS (OS task / checklist notes). As of 4 Oct 2026 Isaac sai
 If the chosen folder still has an old `StellarOS.os` and this app has no lists yet, Home can import those old task notes as checklists. That is leftover import only.
 
 ## Decision — hidden numbers mode (1.1.3)
-Quiet list kind `numbers` (home chip: “Numbers”, muted steel accent, ∑). Not casino-branded. No chips/dice chrome.
+Quiet list kind `numbers` (New list option “Numbers”, muted steel accent, ∑). Not casino-branded. No chips/dice chrome.
 
 Each line is stored as item text. The whole trimmed line must parse as a signed number (optional `+`/`-`/`−`, optional `$`, US thousands commas like `1,234.50`). Examples: `+12`, `-5`, `$12`, `+$12.50`. Any other line stays as a note and is ignored by the sum.
 
@@ -44,10 +44,10 @@ Isaac on a OnePlus (Android SDK 36) had to pick the save folder and retype the s
 
 Root cause: Android 12+ finishes the root activity on back (Expo's `invokeDefaultOnBackPressed` calls through to finish on API 31+). That drops the JS heap. The folder string in app-private storage was not a persistable SAF grant, and launch never checked `persistedUriPermissions`. The seed lived only in that heap, so a new activity asked for both again. The seed field also had no autofill hints and a new native view id whenever it was opened, so Fortress could not fill it twice.
 
-- Suggested SAF tree: `StellarTimeLock backups/Mega List`. The picker opens there (`EXTRA_INITIAL_URI`).
+- 1.1.4–1.1.8 suggested `StellarTimeLock backups/Mega List`. Since 1.2.0 the picker opens on `StellarTimeLock backups` (`EXTRA_INITIAL_URI`); see Save.
 - On grant, `takePersistableUriPermission` with read and write. Store the URI only after `persistedUriPermissions` lists that read+write grant.
 - On launch, trust the stored URI only when that list still covers it. Prompt once when the URI is missing or the grant is gone. If the system cannot be asked, do not prompt.
-- Existing trees stay on `OS/Lists/lists/Lists.json`. Reads do not rewrite them. Before a write, copy the current file to `Lists.json.bak` and verify the copy.
+- Older trees with `OS/Lists/lists/Lists.json` are read only (copy-only merge since 1.2.0). Before a write, copy the current live file to `<file>.bak` and verify the copy.
 - List JSON stays plain. No device-bound encryption of the save.
 - Root back calls `moveTaskToBack` and does not finish the activity. The derived key stays for the process lifetime.
 - Background lock, chosen in Settings: 15 minutes (default) or until the phone locks. Either one clears the in-memory key only. The keystore wrap remains.
@@ -63,7 +63,7 @@ If fingerprint is cancelled or there is no wrap: offer **From StellarTimeLock** 
 
 `PICK_KEY` sends intent extra `requestId` (UUID). The returned `requestId` must match. A wallet `error` extra is shown to the user; resultCode 0 is not treated as a cancel when that extra is present.
 
-Settings has **Import lists**: Android SAF `ACTION_OPEN_DOCUMENT` (JSON / any mime), initial folder hinted to `/sdcard/StellarTimeLock backups/FlipSend/` via `DocumentsContract.EXTRA_INITIAL_URI` when possible. Parses a stellar-lists JSON wrapper `{format,v,writtenAt,entries:{stl_lists_v1:[...]}}` or a bare array of lists. Appends only lists whose id is not already present. Never modifies existing lists. Leaves other `entries` keys alone. Saves through the normal save path (overwrite guard). Shows `Added N lists, M items`. Re-importing the same file adds 0. Invalid files show an error and change nothing.
+Settings has **Import lists**: Android SAF `ACTION_OPEN_DOCUMENT` (JSON / any mime), initial folder hinted to `/sdcard/StellarTimeLock backups/Lists/` (was FlipSend before 1.2.0) via `DocumentsContract.EXTRA_INITIAL_URI` when possible. Parses a stellar-lists JSON wrapper `{format,v,writtenAt,entries:{stl_lists_v1:[...]}}` or a bare array of lists. Appends only lists whose id is not already present. Never modifies existing lists. Leaves other `entries` keys alone. Saves through the normal save path (overwrite guard). Shows `Added N lists, M items`. Re-importing the same file adds 0. Invalid files show an error and change nothing.
 
 ## Decision — check-off reasons and export (1.1.6)
 Per-list boolean `askReason` on `UserList`. Default ON when the list id starts with `list_azleads_`, OFF otherwise. Toggle lives in that list's options menu: **Ask why when checking off**.
@@ -72,7 +72,7 @@ When it is on and the user checks an item, the item is checked immediately (neve
 
 Optional item fields: `checkReason` (`website` | `closed` | `other`), `checkNote`, `website`, `checkedAt` (ms). Old `{id,text,checked}` files load as before. Unchecking clears those fields. A small muted line under a checked item shows the reason (`Website: example.com` / `Permanently closed` / note text); tap it to edit.
 
-**Export check-off notes** in the same menu writes `{format:'stellar-list-reasons',v:1,exportedAt,listId,listTitle,items:[...]}` for items that have a reason or note into `OS/Lists/exports/`, then opens the Android share sheet (FlipSend).
+**Export check-off notes** in the same menu writes `{format:'stellar-list-reasons',v:1,exportedAt,listId,listTitle,items:[...]}` for items that have a reason or note into `Lists/exports/` (under the save folder), then opens the Android share sheet (FlipSend).
 
 ## Decision — hide checked items (1.1.7)
 Isaac: "When I check something off, it should hide it."
@@ -86,13 +86,25 @@ When **Ask why when checking off** is on, the item is still checked immediately 
 List cards for checkable lists show progress as `checked/total` (e.g. `Checklist · 2/5`) from the full item array. Ranked/numbered indexes follow the visible rows (no gaps). Numbers running totals still sum every line.
 
 ## Save
-- Writes go through the shared STL_CORE SaveFolder pattern (`src/save/folder.ts` in this repo).
-- Isaac picks the save location. The suggested folder is `StellarTimeLock backups/Mega List`. The app creates the `OS` parent under that tree if it is missing.
-- This app writes `OS/Lists/lists/Lists.json` inside the chosen tree. Existing saves are read unchanged.
-- Format: `stellar-lists`. Envelope is `{ format, v, writtenAt, entries }`. List documents live under `stl_lists_v1`.
-- The folder URI is the only path kept in app-private storage (`stl_save_folder_uri`), and only together with a persistable read+write grant.
-- Overwrite protection: back up the live file to `Lists.json.bak` and verify it, write a `.tmp` and verify it, then write the live file and verify. Confirm before empty or much smaller writes.
+- Writes go through `src/save/folder.ts`, the JS port of STL_CORE SaveFolder (prepare / relocateOffer semantics). Expo app: no Kotlin STL_CORE dependency.
+- Auto-save path: `StellarTimeLock backups/Lists/lists/Lists.os` (`LISTS_SAVE` in `src/lists/save-config.ts`). No "where to save" choice.
+- Android still needs one SAF grant. First run asks once for the `StellarTimeLock backups` folder (picker opens there). If the granted tree is `StellarTimeLock backups/Lists` the app writes inside it directly.
+- Relocate offer (once): if the kept grant is an older pick (for example `StellarTimeLock backups/Mega List`), save-setup asks once to pick `StellarTimeLock backups`. **Not now** keeps the old folder and writes `Lists/lists/Lists.os` inside it. The choice is remembered (`stl_lists_relocate_asked_v1`).
+- Copy-only migration: every earlier folder URI is remembered (`stl_lists_legacy_folders_v1`, grants are never released). On load the app reads `OS/Lists/lists/Lists.json`, `OS/Lists/Lists.json`, `Mega List/OS/Lists/lists/Lists.json`, `Mega List/OS/Lists/Lists.json`, `Lists/lists/Lists.json`, `lists/Lists.json` under the current and earlier folders and merges lists by id (newer `updatedAt` wins; other keys only fill gaps). Each source merges once (`stl_lists_migrated_v1`), so a list deleted later does not come back. Old files are never moved, renamed, or deleted.
+- Changing the folder (setup or Settings) flushes pending writes first, then reloads from the new folder (fixes 1.1.x not reloading after a folder change).
+- Format: `stellar-lists`. Envelope is `{ format, v, writtenAt, entries }`. List documents live under `stl_lists_v1`. Optional per-list fields since 1.2.0: `template`, `resetDay`.
+- The folder URI is kept in app-private storage (`stl_save_folder_uri`) only together with a persistable read+write grant.
+- Overwrite protection: back up the live file to `Lists.os.bak` and verify it, write a `.tmp` and verify it, then write the live file and verify. Confirm before empty or much smaller writes.
 - List documents are plain JSON. The keystore wrap is the derived key only, not the lists.
+
+## Decision — 1.2.0 redesign, create flow, templates (Isaac, Dec 2 2026)
+Isaac: "Theme needs redesign" and "were missing a bunch of lists way to create new ones". He approved the redesign and the new create flow.
+- Icon: stacked list cards with a check, gold `#E8C56A` front card, teal and plum cards behind, on Deep Space `#07060F`. No starfield or sparkles. Source: `assets/source/make-icons.py` (SVG → true PNGs: icon 1024, adaptive foreground inside the 66% safe zone, favicon, splash, `website/icon.png`).
+- Theme: Deep Space refined. Gold is the one primary accent (buttons, checks, selected chips); teal is secondary (Show checked, export). Body 20sp, meta 18sp, title 26sp. No 🌌 in the header. The 14-colour widget accent picker and the "OS —" font sample are gone.
+- Create: full-width **New list** button → sheet (name + template). Home chips filter by list type.
+- Templates (kind behaviour reused): Checklist, Shopping, Packing, Chores / Routine, Ranked, Wishlist, Gift list, Bucket list, Reading / Watch, Numbered, Simple, Ideas / Notes, Numbers. Shopping, Packing, and Routine offer starter items (switch in the sheet).
+- Ranked and numbered lists reorder with up/down arrows.
+- Chores / Routine: checks clear on the first open of a new local day, plus a **Reset checks (N)** button.
 
 ## Seed
 - The plain seed stays in process memory only and is never written to disk.
@@ -100,7 +112,7 @@ List cards for checkable lists show progress as `checked/total` (e.g. `Checklist
 - The seed comes from the StellarTimeLock wallet `PICK_KEY` (`com.stellartimelock`, action `com.stellartimelock.wallet.action.PICK_KEY`).
 - New users can **Create a new key** (generates random S… seed, must acknowledge backup) or **I already have a seed** (type S… or enter 12/24-word BIP-39 recovery phrase).
 - Login is never skippable. The gate requires a persisted folder and an unlock (in-memory session or keystore).
-- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted), Step 2 = fingerprint when a wrap exists, otherwise From StellarTimeLock, then paste/phrase last. Neither requirement can be skipped.
+- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted, shown once as the relocate offer for an older folder), Step 2 = fingerprint when a wrap exists, otherwise From StellarTimeLock, then paste/phrase last. Neither requirement can be skipped.
 - Settings: Import lists, change save folder, re-enter/replace seed, 15-minute background lock or until the phone locks, app version, developer byline.
 - Root back moves the task to the background.
 
@@ -110,7 +122,7 @@ List cards for checkable lists show progress as `checked/total` (e.g. `Checklist
 ## Standing rules
 - Dark theme only (Deep Space). Body text about 20sp / 28 line-height.
 - Compact sizing: screens fill the phone without oversized hero blocks. New controls stay at the existing settings density.
-- Saves are suggested under `StellarTimeLock backups/<App>/` (this app: `StellarTimeLock backups/Mega List`).
+- Saves auto-save under `StellarTimeLock backups/<App>/` (this app: `StellarTimeLock backups/Lists/`). New saves are `.os`.
 - No red warning text. Warnings and inline errors use gold or secondary text.
 - Signing key is the existing house key (`fac61745`). Never generate a new keystore. Never change the package id.
 - No paid APIs, no API keys, no Google Maps.
@@ -122,15 +134,17 @@ List cards for checkable lists show progress as `checked/total` (e.g. `Checklist
 ## Phone fit
 Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this as still to-do.
 - Screens fill the device width (`width: "100%"`). No fixed canvas width.
-- Kind chips wrap to the phone width instead of scrolling sideways.
+- Home filter chips scroll sideways in one row (they are filters, not create actions). The New list sheet grid wraps to two columns.
 - Rank / numbered indexes have room for two digits (`minWidth: 36`).
 - The list scrolls above the home indicator and the keyboard.
 - Body copy is 20sp / 28 line-height and wraps inside its box (`flexShrink: 1`).
 
 ## Screens on main
 - Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
-- Save setup: two-step wizard — Step 1 pick folder (suggested `StellarTimeLock backups/Mega List`), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
-- Lists: kind chips (emoji + color), list cards, editor for the open list, settings gear. Quiet `numbers` chip (“Numbers”) is a running total, not casino chrome. System back on this screen backgrounds the app. Checklist/packing: checked items hide by default, **Show checked (N)** at the bottom of the editor, ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on; the item stays visible until Save/Skip, and cancel unchecks a fresh check-off. Checkable list cards show `checked/total`.
+- Save setup: two-step wizard — Step 1 allow `StellarTimeLock backups` (one-time; or the one-time relocate offer), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
+- Home: title “Mega List” + settings gear, full-width gold **New list** button, filter chips (All + one per list type in use), list cards (glyph, title, type · progress, ⋮ menu). Tapping a card opens the list full-screen; system back or ← returns to Home. System back on Home backgrounds the app. Quiet `numbers` is a running total, not casino chrome.
+- New list sheet: name field, 13 templates (2-column grid), hint, optional starter items, **Create**.
+- List view: type tag + hint, items card, add row, ranked/numbered up/down arrows, routine **Reset checks (N)**. Checklist/packing: checked items hide by default, **Show checked (N)** at the bottom of the editor, ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on; the item stays visible until Save/Skip, and cancel unchecks a fresh check-off. Checkable list cards show `checked/total`.
 - Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
 
 ## Phone install

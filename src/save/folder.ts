@@ -1,5 +1,6 @@
-// Shared folder save. Writes OS/<App>/<type>/<file> (or an app-named
-// tree when MASTER already named one) through SAF. Temp file + rename.
+// Shared folder save (JS port of STL_CORE SaveFolder for this Expo app).
+// Writes <tree>/<App>/<type>/<file> through SAF, or <tree>/<type>/<file> when
+// the granted tree already is the app folder. Temp file + rename.
 // The seed is never written here.
 
 import * as FileSystem from "expo-file-system/legacy";
@@ -147,11 +148,37 @@ export async function pickFolder(): Promise<string | null> {
   }
 }
 
+/** Last path segment of a SAF tree/document URI ("Lists", "StellarTimeLock backups"). */
+export function treeLeafName(uri: string): string {
+  const label = labelForFolderUri(uri) ?? "";
+  const parts = label.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? "";
+}
+
+/** Read <rootUri>/<segments...> without creating anything. Null when any part is missing. */
+export async function readRelativeFile(rootUri: string, segments: readonly string[]): Promise<string | null> {
+  if (!rootUri || segments.length === 0) return null;
+  let dir = rootUri;
+  for (const name of segments.slice(0, -1)) {
+    const child = await findNamed(dir, name, "dir");
+    if (!child) return null;
+    dir = child;
+  }
+  const file = await findNamed(dir, segments[segments.length - 1]!, "file");
+  if (!file) return null;
+  const text = await readUri(file);
+  return text && text.trim() ? text : null;
+}
+
 export async function resolveAppDir(
   rootUri: string,
   config: Pick<SaveFolderConfig, "rootFolder" | "appFolder">,
 ): Promise<string> {
   let dir = rootUri;
+  // The granted tree already is StellarTimeLock backups/<App>: save in it.
+  if (!config.rootFolder && config.appFolder && treeLeafName(rootUri).toLowerCase() === config.appFolder.toLowerCase()) {
+    return dir;
+  }
   if (config.rootFolder) dir = await ensureDir(dir, config.rootFolder);
   if (config.appFolder) dir = await ensureDir(dir, config.appFolder);
   return dir;
@@ -166,7 +193,7 @@ export async function resolveTypeDir(
   return dir;
 }
 
-/** Write a file under OS/<App>/<extra...>/, not the live Lists.json type folder. */
+/** Write a file under <App>/<extra...>/, not the live Lists.os type folder. */
 export async function writeUnderAppFolder(
   rootUri: string,
   config: Pick<SaveFolderConfig, "rootFolder" | "appFolder">,

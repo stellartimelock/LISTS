@@ -1,6 +1,8 @@
 // Lists pulled from OS task checklist notes. Several list kinds, not only to-dos.
 // `numbered` = ordered steps. `numbers` = quiet signed running total. Do not mix them.
 
+import { getTemplate, isTemplateId, type TemplateId } from "@/src/lists/templates";
+
 export type ListKind = "checklist" | "packing" | "ranked" | "numbered" | "simple" | "numbers";
 
 export interface ListKindMeta {
@@ -18,18 +20,18 @@ export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
     hint: "Check items off as you go.",
     checks: true,
     emoji: "✅",
-    accent: "#3DDC97", // success green
+    accent: "#E8C56A", // gold
   },
   packing: {
     label: "Packing",
     hint: "What to bring. Check when packed.",
     checks: true,
     emoji: "🧳",
-    accent: "#7EC8E3", // teal
+    accent: "#E8C56A", // gold
   },
   ranked: {
     label: "Ranked",
-    hint: "Best first. Drag by changing the order.",
+    hint: "Best first. Use the arrows to move items.",
     checks: false,
     emoji: "🏆",
     accent: "#E8C56A", // gold
@@ -39,14 +41,14 @@ export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
     hint: "Steps in order.",
     checks: false,
     emoji: "🔢",
-    accent: "#A78BFA", // violet
+    accent: "#7EC8E3", // teal
   },
   simple: {
     label: "Simple",
     hint: "A plain list. No boxes.",
     checks: false,
     emoji: "📋",
-    accent: "#8E98AB", // slate
+    accent: "#C9C0B2", // warm grey
   },
   numbers: {
     label: "Numbers",
@@ -139,6 +141,10 @@ export interface UserList {
   items: ListItem[];
   /** When omitted, defaults on for `list_azleads_*` and off for everyone else. */
   askReason?: boolean;
+  /** Template tag from the New list sheet (1.2.0). Omitted on older lists. */
+  template?: TemplateId;
+  /** Routine lists: local day (YYYY-MM-DD) the checks were last cleared. */
+  resetDay?: string;
 }
 
 export function newId(prefix: string): string {
@@ -155,6 +161,72 @@ export function emptyList(kind: ListKind): UserList {
     updatedAt: now,
     items: [],
   };
+}
+
+/** New list from the New list sheet. Blank title falls back to the template label. */
+export function listFromTemplate(
+  templateId: TemplateId,
+  opts: { title?: string; starters?: boolean; now?: number } = {},
+): UserList {
+  const t = getTemplate(templateId);
+  const now = opts.now ?? Date.now();
+  const title = (opts.title ?? "").trim() || t.label;
+  const list: UserList = {
+    id: newId("list"),
+    title,
+    kind: t.kind,
+    createdAt: now,
+    updatedAt: now,
+    items: (opts.starters === false ? [] : t.starters).map((text, i) => ({
+      id: `${newId("i")}_${i}`,
+      text,
+      checked: false,
+    })),
+  };
+  if (templateId !== t.kind) list.template = templateId;
+  if (t.dailyReset) list.resetDay = localDay(now);
+  return list;
+}
+
+/** Ranked/numbered order: move one item up (-1) or down (+1). Out-of-range is a no-op. */
+export function moveItem<T>(items: readonly T[], index: number, delta: -1 | 1): T[] {
+  const next = items.slice();
+  const to = index + delta;
+  if (index < 0 || index >= next.length || to < 0 || to >= next.length) return next;
+  const [row] = next.splice(index, 1);
+  next.splice(to, 0, row as T);
+  return next;
+}
+
+/** Kinds whose order matters get up/down arrows. */
+export function isOrderedKind(kind: ListKind): boolean {
+  return kind === "ranked" || kind === "numbered";
+}
+
+export function localDay(ms: number): string {
+  const d = new Date(ms);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+/** Uncheck every item. Check-off notes are cleared with the check. */
+export function resetChecks(list: UserList, now: number): UserList {
+  return {
+    ...list,
+    updatedAt: now,
+    items: list.items.map((item) => (item.checked ? clearCheckOff(item) : item)),
+    ...(list.template === "routine" ? { resetDay: localDay(now) } : {}),
+  };
+}
+
+/** Routine lists clear their checks on the first open of a new local day. */
+export function applyDailyReset(list: UserList, now: number): UserList {
+  if (list.template !== "routine") return list;
+  const today = localDay(now);
+  if (list.resetDay === today) return list;
+  if (!list.items.some((item) => item.checked)) return { ...list, resetDay: today };
+  return resetChecks(list, now);
 }
 
 export function importTaskNotes(entries: Record<string, unknown>): UserList[] {
@@ -378,6 +450,8 @@ export function coerceUserList(raw: unknown): UserList | null {
     items: itemsRaw.map(coerceListItem).filter((item): item is ListItem => item != null),
   };
   if (typeof list.askReason === "boolean") next.askReason = list.askReason;
+  if (isTemplateId(list.template) && list.template !== next.kind) next.template = list.template;
+  if (typeof list.resetDay === "string") next.resetDay = list.resetDay;
   return next;
 }
 
