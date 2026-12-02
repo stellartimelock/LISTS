@@ -1,5 +1,4 @@
 // Theme tokens. Deep Space is the only palette (hex lives in presets.ts).
-// Gold is the one primary accent. Teal is secondary and used sparingly.
 // AppearanceProvider persists the font choice and remounts after a font change.
 
 export {

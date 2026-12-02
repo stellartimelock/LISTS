@@ -93,7 +93,7 @@ export function NewListSheet({ visible, onCreate, onCancel, initialTemplate = "c
                 <Switch
                   value={starters}
                   onValueChange={setStarters}
-                  trackColor={{ false: colors.trackOff, true: colors.gold }}
+                  trackColor={{ false: colors.trackOff, true: colors.teal }}
                   thumbColor={colors.thumbOn}
                   testID="new-list-starters"
                 />
@@ -162,9 +162,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  optionOn: { borderColor: colors.gold, backgroundColor: colors.goldMuted },
+  optionOn: { borderColor: colors.teal, backgroundColor: colors.tealMuted },
   glyph: { color: colors.textSecondary, fontSize: 20, width: 26, textAlign: "center" },
-  glyphOn: { color: colors.gold },
+  glyphOn: { color: colors.teal },
   optionText: { color: colors.text, fontSize: 18, lineHeight: 22, fontWeight: "600", flex: 1, flexShrink: 1 },
   optionTextOn: { color: colors.text, fontWeight: "800" },
   hint: { color: colors.textSecondary, ...typography.meta },
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     borderRadius: radii.md,
   },
   createText: { color: colors.textInverse, fontSize: 20, fontWeight: "800" },

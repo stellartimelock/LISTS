@@ -327,7 +327,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
           testID={`lists-open-${list.id}`}
         >
           <View style={styles.glyphBox}>
-            <Text style={styles.glyphText}>{t.glyph}</Text>
+            <Text style={[styles.glyphText, { color: LIST_KIND_META[list.kind].accent }]}>{t.glyph}</Text>
           </View>
           <View style={styles.cardTitles}>
             <Text style={styles.cardTitle} numberOfLines={2}>{list.title || t.label}</Text>
@@ -360,7 +360,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
                   <Switch
                     value={listAsksReason(list)}
                     onValueChange={(on) => patchList(list.id, { askReason: on })}
-                    trackColor={{ false: colors.trackOff, true: colors.gold }}
+                    trackColor={{ false: colors.trackOff, true: colors.teal }}
                     thumbColor={colors.thumbOn}
                     testID={`lists-ask-reason-${list.id}`}
                   />
@@ -425,14 +425,14 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.editorTop}>
-            <Text style={styles.typeTag}>{t.glyph}  {t.label}</Text>
+            <Text style={[styles.typeTag, { color: m.accent }]}>{t.glyph}  {t.label}</Text>
             <Text style={styles.hint}>{t.hint}</Text>
           </View>
 
           {list.kind === "numbers" ? (
             <View style={styles.totalRow} testID="lists-numbers-total">
               <Text style={styles.totalLabel}>Total</Text>
-              <Text style={styles.totalValue}>{formatSignedTotal(sumNumberItems(list.items))}</Text>
+              <Text style={[styles.totalValue, { color: m.accent }]}>{formatSignedTotal(sumNumberItems(list.items))}</Text>
             </View>
           ) : null}
 
@@ -448,14 +448,14 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
               return (
                 <View key={item.id} style={[styles.row, idx > 0 && styles.rowDivider]}>
                   {list.kind === "numbers" ? (
-                    <Text style={[styles.num, { color: isNote ? colors.textTertiary : colors.gold }]}>
+                    <Text style={[styles.num, { color: isNote ? colors.textTertiary : m.accent }]}>
                       {isNote ? "·" : (parsed ?? 0) < 0 ? "−" : "+"}
                     </Text>
                   ) : m.checks ? (
                     <Pressable
                       onPress={() => toggleCheck(item)}
                       hitSlop={8}
-                      style={[styles.check, item.checked && styles.checkOn]}
+                      style={[styles.check, item.checked && { backgroundColor: m.accent, borderColor: m.accent }]}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: item.checked }}
                       testID={`lists-check-${item.id}`}
@@ -465,7 +465,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
                   ) : list.kind === "simple" ? (
                     <Text style={[styles.num, { color: colors.textTertiary }]}>•</Text>
                   ) : (
-                    <Text style={[styles.num, { color: colors.gold }]}>{idx + 1}.</Text>
+                    <Text style={[styles.num, { color: m.accent }]}>{idx + 1}.</Text>
                   )}
                   <View style={styles.itemCol}>
                     <Text style={[styles.itemText, item.checked && styles.done, isNote && styles.noteText]}>
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     borderRadius: radii.md,
   },
   newBtnText: { color: colors.textInverse, fontSize: 20, fontWeight: "800" },
@@ -680,7 +680,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  chipOn: { borderColor: colors.gold, backgroundColor: colors.goldMuted },
+  chipOn: { borderColor: colors.teal, backgroundColor: colors.tealMuted },
   chipText: { color: colors.textSecondary, fontSize: 18, fontWeight: "600" },
   chipTextOn: { color: colors.text, fontWeight: "800" },
 
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  glyphText: { color: colors.gold, fontSize: 20, fontWeight: "700" },
+  glyphText: { color: colors.teal, fontSize: 20, fontWeight: "700" },
   cardTitles: { flex: 1, minWidth: 0 },
   cardTitle: { color: colors.text, fontSize: 20, lineHeight: 26, fontWeight: "700" },
   cardMeta: { color: colors.textSecondary, ...typography.meta },
@@ -737,7 +737,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   editorTop: { gap: 2 },
-  typeTag: { color: colors.gold, fontSize: 18, fontWeight: "700" },
+  typeTag: { color: colors.teal, fontSize: 18, fontWeight: "700" },
   hint: { color: colors.textSecondary, ...typography.meta },
 
   totalRow: {
@@ -752,7 +752,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSubtle,
   },
   totalLabel: { color: colors.textSecondary, ...typography.body },
-  totalValue: { color: colors.gold, fontSize: 28, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  totalValue: { color: colors.teal, fontSize: 28, fontWeight: "800", fontVariant: ["tabular-nums"] },
 
   itemsCard: {
     width: "100%",
@@ -775,7 +775,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     flexShrink: 0,
   },
-  checkOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  checkOn: { backgroundColor: colors.teal, borderColor: colors.teal },
   num: { fontWeight: "800", minWidth: 30, fontSize: 20, lineHeight: 28, flexShrink: 0, textAlign: "center" },
   itemCol: { flex: 1, flexShrink: 1, minWidth: 0, gap: 2 },
   itemText: { color: colors.text, ...typography.body, flexShrink: 1 },
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     flexShrink: 0,
   },
 });

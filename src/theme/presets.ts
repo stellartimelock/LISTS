@@ -68,17 +68,17 @@ export type ColorTokens = {
   inactiveText: string;
 };
 
-/** Deep Space (1.2.0 refine) — near-black field, warm text, gold primary, teal secondary. */
+/** Deep Space — dark field, starlight, and stellar gold. */
 export const deepSpace: ColorTokens = {
   background: "#07060F",
-  surface: "#14121D",
-  surfaceElevated: "#1D1A28",
-  surfaceHighlight: "#2A2638",
+  surface: "#12101A",
+  surfaceElevated: "#1C1826",
+  surfaceHighlight: "#2A2438",
   canvas: "#FFFFFF",
 
   text: "#F6F1E7",
   textSecondary: "#C9C0B2",
-  textTertiary: "#9A9286",
+  textTertiary: "#8E867A",
   textInverse: "#1A1408",
   textOnAccent: "#F6F1E7",
   textOnAccentInverse: "#1A1408",
@@ -95,8 +95,8 @@ export const deepSpace: ColorTokens = {
   successMuted: "rgba(61, 220, 151, 0.16)",
   warning: "#F0A35E",
 
-  border: "#2E2939",
-  borderSubtle: "rgba(246, 241, 231, 0.08)",
+  border: "#342E40",
+  borderSubtle: "rgba(232, 197, 106, 0.16)",
   borderActive: "#E8C56A",
 
   trackOff: "#2A2636",
@@ -104,7 +104,7 @@ export const deepSpace: ColorTokens = {
 
   bg: {
     primary: "#07060F",
-    elevated: "#1D1A28",
+    elevated: "#1C1826",
   },
   accent: {
     primary: "#E8C56A",
@@ -114,7 +114,7 @@ export const deepSpace: ColorTokens = {
     text: {
       primary: "#F6F1E7",
       secondary: "#C9C0B2",
-      tertiary: "#9A9286",
+      tertiary: "#8E867A",
     },
     status: {
       success: "#3DDC97",
@@ -123,7 +123,7 @@ export const deepSpace: ColorTokens = {
   },
 
   scrim: "rgba(7, 6, 15, 0.78)",
-  overlay: "rgba(20, 18, 29, 0.96)",
+  overlay: "rgba(18, 16, 26, 0.94)",
   shadow: "#000000",
   inactive: "rgba(142, 134, 122, 0.28)",
   inactiveText: "rgba(142, 134, 122, 0.55)",

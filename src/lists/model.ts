@@ -20,14 +20,14 @@ export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
     hint: "Check items off as you go.",
     checks: true,
     emoji: "✅",
-    accent: "#E8C56A", // gold
+    accent: "#3DDC97", // success green
   },
   packing: {
     label: "Packing",
     hint: "What to bring. Check when packed.",
     checks: true,
     emoji: "🧳",
-    accent: "#E8C56A", // gold
+    accent: "#7EC8E3", // teal
   },
   ranked: {
     label: "Ranked",
@@ -41,14 +41,14 @@ export const LIST_KIND_META: Record<ListKind, ListKindMeta> = {
     hint: "Steps in order.",
     checks: false,
     emoji: "🔢",
-    accent: "#7EC8E3", // teal
+    accent: "#A78BFA", // violet
   },
   simple: {
     label: "Simple",
     hint: "A plain list. No boxes.",
     checks: false,
     emoji: "📋",
-    accent: "#C9C0B2", // warm grey
+    accent: "#8E98AB", // slate
   },
   numbers: {
     label: "Numbers",

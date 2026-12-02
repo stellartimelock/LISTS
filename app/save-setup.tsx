@@ -234,7 +234,7 @@ export default function SaveSetupScreen() {
     return (
       <SafeAreaView style={styles.root} edges={["top", "bottom"]}>
         <View style={styles.boot}>
-          <ActivityIndicator color={colors.gold} />
+          <ActivityIndicator color={colors.teal} />
         </View>
       </SafeAreaView>
     );
@@ -247,7 +247,7 @@ export default function SaveSetupScreen() {
           <View style={styles.headerRow}>
             <Text style={styles.stepBadge}>Step 1 of 2</Text>
           </View>
-          <Feather name="folder" size={32} color={colors.gold} />
+          <Feather name="folder" size={32} color={colors.teal} />
           <Text style={styles.title}>{relocate ? "New save folder" : "Save location"}</Text>
           {relocate ? (
             <Text style={styles.body}>
@@ -275,7 +275,7 @@ export default function SaveSetupScreen() {
             testID="save-setup-choose"
           >
             {folderBusy
-              ? <ActivityIndicator color={colors.gold} />
+              ? <ActivityIndicator color={colors.teal} />
               : <Text style={styles.btnOutlineText}>{relocate ? `Pick ${SUGGESTED_SAVE_FOLDER}` : folderLabel ? "Change folder" : "Choose folder"}</Text>}
           </Pressable>
 
@@ -349,7 +349,7 @@ export default function SaveSetupScreen() {
         <View style={styles.headerRow}>
           <Text style={styles.stepBadge}>Step 2 of 2</Text>
         </View>
-        <Feather name="lock" size={32} color={colors.gold} />
+        <Feather name="lock" size={32} color={colors.teal} />
         <Text style={styles.title}>Your Stellar key</Text>
         <Text style={styles.body}>
           The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint unlock. The seed itself is never saved.
@@ -376,7 +376,7 @@ export default function SaveSetupScreen() {
             testID="save-setup-from-wallet"
           >
             {keyBusy === "wallet"
-              ? <ActivityIndicator color={colors.gold} />
+              ? <ActivityIndicator color={colors.teal} />
               : <Text style={styles.btnOutlineText}>From StellarTimeLock</Text>}
           </Pressable>
         ) : null}
@@ -388,7 +388,7 @@ export default function SaveSetupScreen() {
           testID="save-setup-create-key"
         >
           {keyBusy === "generate"
-            ? <ActivityIndicator color={colors.gold} />
+            ? <ActivityIndicator color={colors.teal} />
             : <Text style={styles.btnOutlineText}>Create a new key</Text>}
         </Pressable>
 
@@ -479,12 +479,12 @@ const styles = StyleSheet.create({
   },
   headerRow: { flexDirection: "row", alignItems: "center" },
   stepBadge: {
-    color: colors.gold,
+    color: colors.teal,
     fontSize: 18,
     fontWeight: "700",
     letterSpacing: 1,
     textTransform: "uppercase",
-    backgroundColor: colors.goldMuted,
+    backgroundColor: colors.tealMuted,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radii.pill,
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
 
   btn: {
     width: "100%",
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     borderRadius: radii.lg,
     paddingVertical: 13,
     alignItems: "center",
@@ -507,13 +507,13 @@ const styles = StyleSheet.create({
   btnOutline: {
     backgroundColor: "transparent",
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: colors.teal,
   },
-  btnOutlineText: { color: colors.gold, fontSize: 20, fontWeight: "700" },
+  btnOutlineText: { color: colors.teal, fontSize: 20, fontWeight: "700" },
 
   tabs: { flexDirection: "row", borderRadius: radii.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   tab: { flex: 1, paddingVertical: 10, alignItems: "center", backgroundColor: colors.surface },
-  tabOn: { backgroundColor: colors.gold },
+  tabOn: { backgroundColor: colors.teal },
   tabText: { color: colors.textTertiary, fontSize: 20, fontWeight: "600" },
   tabTextOn: { color: colors.textInverse },
 
@@ -556,12 +556,12 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: colors.teal,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
     marginTop: 1,
   },
-  checkBoxOn: { backgroundColor: colors.gold },
+  checkBoxOn: { backgroundColor: colors.teal },
   checkLabel: { color: colors.text, fontSize: 20, lineHeight: 28, flex: 1, flexShrink: 1 },
 });

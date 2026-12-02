@@ -213,7 +213,7 @@ export default function SettingsScreen() {
             style={styles.rowBtn}
             testID="settings-import-lists"
           >
-            {importBusy ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="download" size={20} color={colors.gold} />}
+            {importBusy ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="download" size={20} color={colors.teal} />}
             <Text style={styles.rowBtnText}>Import lists</Text>
           </Pressable>
         </View>
@@ -229,7 +229,7 @@ export default function SettingsScreen() {
             </Text>
           ) : null}
           <Pressable onPress={() => void changeFolder()} disabled={folderBusy} style={styles.rowBtn}>
-            {folderBusy ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="folder" size={20} color={colors.gold} />}
+            {folderBusy ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="folder" size={20} color={colors.teal} />}
             <Text style={styles.rowBtnText}>Change save folder</Text>
           </Pressable>
         </View>
@@ -289,7 +289,7 @@ export default function SettingsScreen() {
               )}
               {walletInstalled ? (
                 <Pressable onPress={() => void fromWallet()} disabled={!!seedBusy} style={[styles.rowBtn, !!seedBusy && styles.btnDisabled]}>
-                  {seedBusy === "wallet" ? <ActivityIndicator color={colors.gold} size="small" /> : <Feather name="external-link" size={20} color={colors.gold} />}
+                  {seedBusy === "wallet" ? <ActivityIndicator color={colors.teal} size="small" /> : <Feather name="external-link" size={20} color={colors.teal} />}
                   <Text style={styles.rowBtnText}>From StellarTimeLock</Text>
                 </Pressable>
               ) : null}
@@ -299,7 +299,7 @@ export default function SettingsScreen() {
             </View>
           ) : (
             <Pressable onPress={() => void openSeedEntry()} style={styles.rowBtn}>
-              <Feather name="key" size={20} color={colors.gold} />
+              <Feather name="key" size={20} color={colors.teal} />
               <Text style={styles.rowBtnText}>Re-enter / replace key</Text>
             </Pressable>
           )}
@@ -311,11 +311,11 @@ export default function SettingsScreen() {
             While Mega List is open the key stays in memory. After you leave, ask again on the option you pick.
           </Text>
           <Pressable onPress={() => void chooseLock("timeout")} style={styles.rowBtn} testID="settings-lock-timeout">
-            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={20} color={colors.gold} />
+            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={20} color={colors.teal} />
             <Text style={styles.rowBtnText}>15 minutes in background</Text>
           </Pressable>
           <Pressable onPress={() => void chooseLock("until-lock")} style={styles.rowBtn} testID="settings-lock-until">
-            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={20} color={colors.gold} />
+            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={20} color={colors.teal} />
             <Text style={styles.rowBtnText}>Until the phone locks</Text>
           </Pressable>
         </View>
@@ -374,12 +374,12 @@ const styles = StyleSheet.create({
   meta: { color: colors.textTertiary, fontSize: 18 },
 
   rowBtn: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
-  rowBtnText: { color: colors.gold, fontSize: 20, fontWeight: "600" },
+  rowBtnText: { color: colors.teal, fontSize: 20, fontWeight: "600" },
 
   seedEntry: { gap: 10 },
   tabs: { flexDirection: "row", borderRadius: radii.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border },
   tab: { flex: 1, paddingVertical: 9, alignItems: "center", backgroundColor: colors.surface },
-  tabOn: { backgroundColor: colors.gold },
+  tabOn: { backgroundColor: colors.teal },
   tabText: { color: colors.textTertiary, fontSize: 18, fontWeight: "600" },
   tabTextOn: { color: colors.textInverse },
 
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
 
   btn: {
     width: "100%",
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     borderRadius: radii.lg,
     paddingVertical: 12,
     alignItems: "center",

@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  choiceOn: { borderColor: colors.gold, backgroundColor: colors.goldMuted },
+  choiceOn: { borderColor: colors.teal, backgroundColor: colors.tealMuted },
   choiceText: {
     color: colors.text,
     fontSize: typography.body.fontSize,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", gap: 10, width: "100%" },
   saveBtn: {
     flex: 1,
-    backgroundColor: colors.gold,
+    backgroundColor: colors.teal,
     borderRadius: radii.md,
     paddingVertical: 12,
     alignItems: "center",
