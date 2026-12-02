@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSubtle,
   },
-  title: { color: colors.text, fontSize: 22, fontWeight: "800" },
+  title: { color: colors.text, fontSize: 26, fontWeight: "800" },
   choice: {
     width: "100%",
     flexDirection: "row",
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   noteField: { minHeight: 72, textAlignVertical: "top" },
-  error: { color: colors.gold, fontSize: 16, lineHeight: 22, flexShrink: 1 },
+  error: { color: colors.gold, fontSize: 20, lineHeight: 28, flexShrink: 1 },
   actions: { flexDirection: "row", gap: 10, width: "100%" },
   saveBtn: {
     flex: 1,

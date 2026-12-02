@@ -4,7 +4,7 @@
 import { coerceUserList, type UserList } from "@/src/lists/model";
 
 export const LISTS_STORAGE_KEY = "stl_lists_v1";
-export const IMPORT_LISTS_INITIAL_FOLDER = "StellarTimeLock backups/FlipSend";
+export const IMPORT_LISTS_INITIAL_FOLDER = "StellarTimeLock backups/Lists";
 
 export type ParseListsResult =
   | { ok: true; lists: UserList[] }

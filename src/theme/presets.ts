@@ -55,17 +55,6 @@ export type ColorTokens = {
       success: string;
       error: string;
     };
-    /** Extra widget-swatch bases (theme tokens). */
-    widget: {
-      violet: string;
-      magenta: string;
-      orange: string;
-      mint: string;
-      rose: string;
-      slate: string;
-      azure: string;
-      lime: string;
-    };
   };
 
   /** Full-screen dim behind sheets. */
@@ -130,16 +119,6 @@ export const deepSpace: ColorTokens = {
     status: {
       success: "#3DDC97",
       error: "#F07167",
-    },
-    widget: {
-      violet: "#A78BFA",
-      magenta: "#E879B9",
-      orange: "#F0A35E",
-      mint: "#3DDCB4",
-      rose: "#E8889A",
-      slate: "#8E98AB",
-      azure: "#7EC8E3",
-      lime: "#B6E36A",
     },
   },
 

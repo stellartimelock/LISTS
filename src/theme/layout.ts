@@ -33,10 +33,12 @@ export const widgetSizes = {
 export const typography = {
   // Native fallbacks — no custom font files required.
   // fontFamily comes from AppearanceProvider (Text defaultProps).
-  title: { fontSize: 26, fontWeight: "800" as const, letterSpacing: -0.3 },
+  title: { fontSize: 26, lineHeight: 32, fontWeight: "800" as const, letterSpacing: -0.3 },
   display: { fontWeight: "700" as const, letterSpacing: -0.5 },
-  heading: { fontSize: 22, fontWeight: "700" as const, letterSpacing: -0.2 },
+  heading: { fontSize: 22, lineHeight: 28, fontWeight: "700" as const, letterSpacing: -0.2 },
   body: { fontSize: 20, lineHeight: 28, fontWeight: "400" as const },
+  /** Secondary lines (counts, hints). Still large: 18sp. */
+  meta: { fontSize: 18, lineHeight: 24, fontWeight: "500" as const },
   label: {
     fontSize: 20,
     fontWeight: "600" as const,

@@ -15,8 +15,8 @@ import { applyStoredLockPolicy } from "@/src/auth/session-runtime";
 import { ToastProvider } from "@/src/components/Toast";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import "@/src/boot-config";
-import { bootSave } from "@/src/save/controller";
-import { hydrateStorage } from "@/src/utils/storage";
+import { bootSave, shouldOfferRelocate } from "@/src/save/controller";
+import { holdStorage, hydrateStorage } from "@/src/utils/storage";
 import { AppearanceProvider, colors } from "@/src/theme";
 
 SplashScreen.preventAutoHideAsync();
@@ -28,6 +28,10 @@ export default function RootLayout() {
   useEffect(() => {
     let alive = true;
     bootSave()
+      .then(async () => {
+        // An older folder waits for the one-time relocate answer before loading.
+        if (await shouldOfferRelocate()) holdStorage(true);
+      })
       .then(() => hydrateStorage())
       .then(() => AsyncStorage.getItem(LOCK_POLICY_KEY))
       .then((policy) => {

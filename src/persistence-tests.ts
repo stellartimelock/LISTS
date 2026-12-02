@@ -32,6 +32,7 @@ import { planBackupBeforeWrite } from "./save/backup";
 import {
   SUGGESTED_SAVE_FOLDER,
   commitPersistedFolder,
+  folderPlacement,
   permissionCovers,
   suggestedTreeDocumentUri,
   validateStoredFolder,
@@ -130,16 +131,21 @@ await assert.rejects(() => commitPersistedFolder(readOnly, uri), /Couldn't keep 
 assert.equal(permissionCovers([{ uri, read: true, write: false }], uri), false);
 assert.equal(permissionCovers([{ uri, read: true, write: true }], uri), true);
 
-assert.equal(SUGGESTED_SAVE_FOLDER, "StellarTimeLock backups/Mega List");
-assert.match(suggestedTreeDocumentUri(), /StellarTimeLock%20backups%2FMega%20List/);
-assert.equal(LISTS_SAVE.rootFolder, "OS");
+assert.equal(SUGGESTED_SAVE_FOLDER, "StellarTimeLock backups");
+assert.match(suggestedTreeDocumentUri(), /primary%3AStellarTimeLock%20backups$/);
+assert.equal(LISTS_SAVE.rootFolder, "");
 assert.equal(LISTS_SAVE.appFolder, "Lists");
-assert.equal(LISTS_SAVE.fileName, "Lists.json");
+assert.equal(LISTS_SAVE.fileName, "Lists.os");
+assert.equal(folderPlacement("StellarTimeLock backups", "Lists"), "suite");
+assert.equal(folderPlacement("StellarTimeLock backups/Lists", "Lists"), "app");
+assert.equal(folderPlacement("StellarTimeLock backups/Mega List", "Lists"), "other");
+assert.equal(folderPlacement("Documents/Lists", "Lists"), "other");
+assert.equal(folderPlacement(null, "Lists"), "other");
 
 const previous = '{"format":"stellar-lists","v":1,"entries":{"stl_lists_v1":[{"title":"Errands"}]}}\n';
 const next = '{"format":"stellar-lists","v":1,"entries":{"stl_lists_v1":[{"title":"Errands"},{"title":"Pack"}]}}\n';
 const plan = planBackupBeforeWrite(LISTS_SAVE.fileName, previous, next);
-assert.equal(plan.backup?.name, "Lists.json.bak");
+assert.equal(plan.backup?.name, "Lists.os.bak");
 assert.equal(plan.backup?.body, previous);
 assert.equal(plan.nextBody, next);
 assert.equal(JSON.parse(previous).entries.stl_lists_v1[0].title, "Errands");
@@ -334,10 +340,11 @@ assert.match(sessionKeep, /AndroidKeyStore/);
 assert.equal(sessionKeep.includes("putString(\"seed\""), false);
 assert.match(sessionPlugin, /moveTaskToBack\(true\)/);
 
-assert.equal(pkg.version, "1.1.8");
-assert.equal(app.expo.version, "1.1.8");
-assert.equal(app.expo.android.versionCode, 10);
-assert.equal(app.expo.ios.buildNumber, "8");
+assert.equal(pkg.version, "1.2.0");
+assert.equal(app.expo.version, "1.2.0");
+assert.equal(app.expo.android.versionCode, 11);
+assert.equal(app.expo.ios.buildNumber, "9");
+assert.equal((app.expo as unknown as { android: { package: string } }).android.package, "com.stellartimelock.lists");
 assert.match(sessionKeep, /fun shareDocument/);
 assert.match(sessionKeep, /Intent\.ACTION_SEND/);
 assert.match(sessionKeep, /megalist_derived_wrap_v2/);

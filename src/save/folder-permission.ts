@@ -2,7 +2,27 @@
 // persistedUriPermissions still lists that grant. Prompt again only when
 // the stored URI is missing or the grant is actually gone.
 
-export const SUGGESTED_SAVE_FOLDER = "StellarTimeLock backups/Mega List";
+/** The one folder the system picker opens on. Mega List saves inside it under Lists/. */
+export const SUGGESTED_SAVE_FOLDER = "StellarTimeLock backups";
+
+export type FolderPlacement = "suite" | "app" | "other";
+
+/**
+ * Where a granted tree sits (port of STL_CORE SaveFolder placement):
+ * - "suite": the tree is `StellarTimeLock backups` itself → save under `<app>/`.
+ * - "app":   the tree is `StellarTimeLock backups/<app>` → save in it directly.
+ * - "other": anything else (older picks such as `StellarTimeLock backups/Mega List`).
+ */
+export function folderPlacement(label: string | null | undefined, appFolder: string): FolderPlacement {
+  if (!label) return "other";
+  const parts = label.split("/").map((p) => p.trim()).filter(Boolean);
+  const leaf = (parts[parts.length - 1] ?? "").toLowerCase();
+  const parent = (parts[parts.length - 2] ?? "").toLowerCase();
+  const suite = SUGGESTED_SAVE_FOLDER.toLowerCase();
+  if (leaf === suite) return "suite";
+  if (leaf === appFolder.toLowerCase() && parent === suite) return "app";
+  return "other";
+}
 
 export interface PersistedUriPermission {
   uri: string;

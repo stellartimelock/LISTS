@@ -77,18 +77,27 @@ assert.equal(formatSignedTotal(1234.5), "+1,234.50");
 assert.equal(formatSignedTotal(-1000), `${SIGNED_MINUS}1,000`);
 console.log("numbers running total ok");
 
-assert.equal(LISTS_SAVE.rootFolder, "OS");
+assert.equal(LISTS_SAVE.rootFolder, "");
 assert.equal(LISTS_SAVE.appFolder, "Lists");
 assert.equal(LISTS_SAVE.type, "lists");
-assert.equal(LISTS_SAVE.fileName, "Lists.json");
+assert.equal(LISTS_SAVE.fileName, "Lists.os");
 assert.equal(LISTS_SAVE.format, "stellar-lists");
 assert.equal(REASONS_EXPORT_SUBDIR, "exports");
 console.log("lists save path ok");
 
 import { typography } from "./theme/layout";
+import { readFileSync as readText } from "node:fs";
 
 assert.equal(typography.body.fontSize, 20);
 assert.equal(typography.body.lineHeight, 28);
+assert.equal(typography.title.fontSize, 26);
+assert.ok(typography.meta.fontSize >= 18);
+assert.equal(readText("src/theme/fonts.ts", "utf8").includes('"OS — '), false);
+const themeIndex = readText("src/theme/index.ts", "utf8");
+assert.equal(/widgetColors|WIDGET_COLOR_IDS|applyWidgetBrightness/.test(themeIndex), false);
+const home = readText("src/home/HomeScreen.tsx", "utf8");
+assert.equal(home.includes("🌌"), false);
+assert.match(home, /testID="lists-new"/);
 console.log("body type fit ok");
 
 import { Branding } from "./branding";
@@ -173,7 +182,7 @@ assert.equal(parseStellarListsJson("{not json").ok, false);
 assert.equal(parseStellarListsJson(JSON.stringify({ format: "stellar-lists", entries: {} })).ok, false);
 assert.equal(parseStellarListsJson(JSON.stringify({ foo: 1 })).ok, false);
 assert.equal(formatAddedMessage(2, 5), "Added 2 lists, 5 items");
-assert.equal(IMPORT_LISTS_INITIAL_FOLDER, "StellarTimeLock backups/FlipSend");
+assert.equal(IMPORT_LISTS_INITIAL_FOLDER, "StellarTimeLock backups/Lists");
 console.log("import lists merge ok");
 
 assert.equal(listAsksReason({ id: "list_azleads_tucson" }), true);
@@ -421,6 +430,108 @@ assert.match(uuid.v4(), /^[0-9a-f-]{36}$/i);
 assert.equal(queryString.parse("?a=b%20c").a, "b c");
 assert.equal(queryString.stringify({ a: "b c" }), "a=b%20c");
 console.log("security overrides ok");
+
+import {
+  applyDailyReset,
+  isOrderedKind,
+  listFromTemplate,
+  localDay,
+  moveItem,
+  resetChecks,
+} from "./lists/model";
+import { LIST_TEMPLATES, templateForList } from "./lists/templates";
+import { LEGACY_LIST_PATHS, LISTS_LEGACY_FILE } from "./lists/save-config";
+import { LISTS_KEY, MIGRATED_KEY, mergeLegacySources, mergeListsById } from "./lists/legacy-merge";
+
+// Templates: the six kinds stay, plus the 1.2.0 templates.
+const templateIds = LIST_TEMPLATES.map((t) => t.id);
+for (const kind of ["checklist", "packing", "ranked", "numbered", "simple", "numbers"] as const) {
+  assert.ok(templateIds.includes(kind), kind);
+}
+for (const extra of ["shopping", "wishlist", "bucket", "watch", "ideas", "gifts", "routine"] as const) {
+  assert.ok(templateIds.includes(extra), extra);
+}
+assert.equal(new Set(templateIds).size, templateIds.length);
+const shop = listFromTemplate("shopping", { title: "  Costco ", now: 1 });
+assert.equal(shop.kind, "checklist");
+assert.equal(shop.template, "shopping");
+assert.equal(shop.title, "Costco");
+assert.ok(shop.items.length > 0);
+assert.equal(new Set(shop.items.map((i) => i.id)).size, shop.items.length);
+assert.equal(listFromTemplate("shopping", { starters: false }).items.length, 0);
+const plainChecklist = listFromTemplate("checklist", { title: "" });
+assert.equal(plainChecklist.title, "Checklist");
+assert.equal("template" in plainChecklist, false);
+assert.equal(templateForList(plainChecklist).id, "checklist");
+assert.equal(templateForList(shop).label, "Shopping");
+const wish = listFromTemplate("wishlist");
+assert.equal(wish.kind, "ranked");
+assert.equal(isOrderedKind(wish.kind), true);
+assert.equal(isOrderedKind("checklist"), false);
+// Old saves keep loading; template tags survive a round trip.
+const shopBack = coerceUserList(JSON.parse(JSON.stringify(shop)));
+assert.equal(shopBack?.template, "shopping");
+assert.equal(coerceUserList({ id: "x", kind: "checklist", template: "nope" })?.template, undefined);
+console.log("templates ok");
+
+// Ranked reorder.
+const abc = [{ id: "a" }, { id: "b" }, { id: "c" }];
+assert.deepEqual(moveItem(abc, 2, -1).map((r) => r.id), ["a", "c", "b"]);
+assert.deepEqual(moveItem(abc, 0, 1).map((r) => r.id), ["b", "a", "c"]);
+assert.deepEqual(moveItem(abc, 0, -1).map((r) => r.id), ["a", "b", "c"]);
+assert.deepEqual(moveItem(abc, 2, 1).map((r) => r.id), ["a", "b", "c"]);
+assert.deepEqual(abc.map((r) => r.id), ["a", "b", "c"]);
+console.log("ranked reorder ok");
+
+// Routine: checks clear on a new local day.
+const day1 = new Date(2026, 11, 2, 9, 0).getTime();
+const day2 = new Date(2026, 11, 3, 7, 0).getTime();
+const routine = listFromTemplate("routine", { now: day1 });
+assert.equal(routine.resetDay, localDay(day1));
+const checkedRoutine = { ...routine, items: routine.items.map((i, n) => (n === 0 ? markChecked(i, day1) : i)) };
+assert.equal(applyDailyReset(checkedRoutine, day1), checkedRoutine);
+const nextDay = applyDailyReset(checkedRoutine, day2);
+assert.equal(nextDay.items.some((i) => i.checked), false);
+assert.equal(nextDay.resetDay, localDay(day2));
+assert.equal(applyDailyReset(shop, day2), shop);
+assert.equal(resetChecks(checkedRoutine, day1).items.filter((i) => i.checked).length, 0);
+console.log("routine reset ok");
+
+// Copy-only legacy merge.
+assert.ok(LEGACY_LIST_PATHS.some((p) => p.join("/") === `OS/Lists/lists/${LISTS_LEGACY_FILE}`));
+assert.ok(LEGACY_LIST_PATHS.some((p) => p.join("/") === `OS/Lists/${LISTS_LEGACY_FILE}`));
+assert.ok(LEGACY_LIST_PATHS.some((p) => p.join("/") === `Mega List/OS/Lists/lists/${LISTS_LEGACY_FILE}`));
+const liveA = { ...sampleList("a", 1), updatedAt: 5 };
+const oldA = { ...sampleList("a", 3), updatedAt: 2 };
+const newerA = { ...sampleList("a", 4), updatedAt: 9 };
+const byId = mergeListsById([liveA], [oldA, sampleList("b", 2)]);
+assert.equal(byId.added, 1);
+assert.equal(byId.lists[0], liveA);
+assert.equal(mergeListsById([liveA], [newerA]).lists[0], newerA);
+const legacyRaw = JSON.stringify({
+  format: "stellar-lists",
+  v: 1,
+  entries: { [LISTS_KEY]: [oldA, sampleList("old", 2)], stellaros_appearance_v1: { font: "serif" } },
+});
+const live = { [LISTS_KEY]: [liveA], stellaros_appearance_v1: { font: "system" } };
+const mergedLegacy = mergeLegacySources(live, [
+  { key: "tree1::OS/Lists/lists/Lists.json", raw: legacyRaw },
+  { key: "tree1::OS/Lists/Lists.json", raw: "{broken" },
+  { key: "tree2::bare", raw: JSON.stringify([sampleList("bare", 1)]) },
+]);
+assert.equal(mergedLegacy.changed, true);
+assert.equal(mergedLegacy.addedLists, 2);
+const mergedIds = (mergedLegacy.entries[LISTS_KEY] as UserList[]).map((l) => l.id);
+assert.deepEqual(mergedIds, ["a", "old", "bare"]);
+assert.deepEqual((mergedLegacy.entries.stellaros_appearance_v1 as { font: string }).font, "system");
+assert.deepEqual(mergedLegacy.entries[MIGRATED_KEY], ["tree1::OS/Lists/lists/Lists.json", "tree2::bare"]);
+assert.equal(live[LISTS_KEY].length, 1);
+// A list deleted after migration does not come back.
+const afterDelete = { ...mergedLegacy.entries, [LISTS_KEY]: [liveA] };
+const again2 = mergeLegacySources(afterDelete, [{ key: "tree1::OS/Lists/lists/Lists.json", raw: legacyRaw }]);
+assert.equal(again2.changed, false);
+assert.equal((again2.entries[LISTS_KEY] as UserList[]).length, 1);
+console.log("legacy copy-only merge ok");
 
 import { runPersistenceTests } from "./persistence-tests";
 

@@ -27,7 +27,7 @@ export const FONT_LABELS: Record<FontId, string> = {
 };
 
 /** Sample shown in the Settings font picker for each option. */
-export const FONT_PREVIEW_SAMPLE = "OS — The quick brown fox 0123456789";
+export const FONT_PREVIEW_SAMPLE = "Mega List — The quick brown fox 0123456789";
 
 export const DEFAULT_FONT_ID: FontId = "system";
 
