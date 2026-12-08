@@ -1,6 +1,6 @@
 # Mega List: Play Console Data safety answers (DRAFT, nothing entered in Play Console)
 
-Based on code at 1.2.3 plus the permission changes in this branch (INTERNET and others blocked). Re-check against `aapt2 dump permissions` of the exact AAB/APK before submitting.
+Based on code at 1.2.3 plus the permission changes in this branch (INTERNET and others blocked). Verified with `aapt2 dump badging` on a release build of this branch (LISTS-1.2.3-play.apk, same manifest as the AAB): USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, ACCESS_NETWORK_STATE, WAKE_LOCK, the wallet PICK_KEY permission and the app's own DYNAMIC_RECEIVER signature permission. Re-check the final AAB before submitting.
 
 ## Data collection and sharing
 

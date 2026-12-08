@@ -31,6 +31,7 @@ Mega List does not connect to the internet and does not request the internet per
 
 - Biometric (fingerprint) permission: only used to unlock a key stored by older versions (1.1.x). New installs never ask for it.
 - Vibrate: for button feedback.
+- Network state and wake lock: normal permissions added by system libraries; the app makes no network connections.
 - A StellarTimeLock wallet permission (`com.stellartimelock.wallet.permission.PICK_KEY`): only to ask the wallet app for your key when you tap "From StellarTimeLock".
 
 No camera, microphone, contacts, location, or broad storage access. Folder access is through Android's system folder picker for the one folder you choose.
