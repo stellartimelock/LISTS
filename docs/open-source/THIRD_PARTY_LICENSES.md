@@ -1,4 +1,4 @@
-# Third-party licenses (draft, generated 2026-12-08 for 1.2.3)
+# Third-party licenses (draft, generated 2026-12-08 for 1.2.3; regenerate after the 1.2.4 dependency removals)
 
 Generated with `license-checker-rseidelsohn --production` over `npm ci` of `package-lock.json` (574 packages incl. transitive build tooling), plus manual checks. Re-generate before every release.
 
@@ -36,7 +36,6 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 | decode-uri-component | 0.5.0 | MIT |
 | expo | 57.0.26 | MIT |
 | expo-asset | 57.0.18 | MIT |
-| expo-audio | 57.0.5 | MIT |
 | expo-build-properties | 57.0.22 | MIT |
 | expo-clipboard | 57.0.2 | MIT |
 | expo-constants | 57.0.20 | MIT |
@@ -44,7 +43,6 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 | expo-document-picker | 57.0.3 | MIT |
 | expo-file-system | 57.0.7 | MIT |
 | expo-font | 57.0.4 | MIT |
-| expo-image-picker | 57.0.20 | MIT |
 | expo-linking | 57.0.11 | MIT |
 | expo-router | 57.0.24 | MIT |
 | expo-secure-store | 57.0.4 | MIT |
@@ -69,12 +67,12 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 
 - `lightningcss*` (MPL-2.0): build tooling pulled in by Expo/Metro, not shipped in the APK/AAB. MPL-2.0 is file-level copyleft; compatible with MIT/Apache-2.0 projects and GPL-3.0 (MPL-2.0 section 3.3).
 - `node-forge` ((BSD-3-Clause OR GPL-2.0)): build tooling (Expo CLI), not shipped. Take the BSD-3-Clause option.
-- `@expo-google-fonts/material-symbols` (MIT AND Apache-2.0) and the `@expo/vector-icons` font files: 20 icon fonts end up in the APK (`res/raw/*.ttf`), but only Feather (MIT) is used by the app. The unused ones include FontAwesome (SIL OFL 1.1 / CC BY 4.0 icons), Zocial, Fontisto, Foundation, Octicons, MaterialCommunityIcons (Apache-2.0/OFL) and others. Either list them in the in-app/third-party notices or stop bundling the unused fonts.
+- Icon fonts: since 1.2.4 the app imports `@expo/vector-icons/Feather`, so only the Feather font (MIT, (c) Cole Bemis) is bundled. The other icon fonts in `@expo/vector-icons` (FontAwesome, Ionicons, Material Symbols and so on) are no longer in the APK/AAB. Notice: `NOTICE`.
 - `caniuse-lite` (CC-BY-4.0) and `argparse` (Python-2.0): build tooling only.
 - `vendor/decode-uri-component` (MIT, (c) Sam Verschueren): vendored in-repo with its `license` file kept. Keep it.
-- `lists@1.2.3` UNLICENSED: this app itself. `package.json` has `"private": true` and no `license` field; it needs one after Isaac decides.
+- `lists@1.2.4`: this app itself, MIT (see `LICENSE`).
 - Native code in the APK (React Native, Hermes, Reanimated, Worklets, Gesture Handler, Screens, Fresco, folly, boost, AndroidX): MIT, BSD, Apache-2.0 and the Boost license. None is GPL/AGPL/LGPL.
-- Brand assets (icon, space backgrounds in `assets/`, `website/`): authored in-house; the license choice should say whether they are covered or reserved (name and logo as trademarks).
+- Brand assets (icon, space backgrounds in `assets/`, `website/`): authored in-house and covered by the MIT license. Forks must change the app name, icon and application id.
 
 ## All production packages
 
@@ -348,7 +346,6 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 | etag@1.8.1 | MIT |
 | event-target-shim@5.0.1 | MIT |
 | expo-asset@57.0.18 | MIT |
-| expo-audio@57.0.5 | MIT |
 | expo-build-properties@57.0.22 | MIT |
 | expo-clipboard@57.0.2 | MIT |
 | expo-constants@57.0.20 | MIT |
@@ -358,7 +355,6 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 | expo-font@57.0.4 | MIT |
 | expo-glass-effect@57.0.4 | MIT |
 | expo-image-loader@57.0.1 | MIT |
-| expo-image-picker@57.0.20 | MIT |
 | expo-keep-awake@57.0.2 | MIT |
 | expo-linking@57.0.11 | MIT |
 | expo-modules-autolinking@57.0.13 | MIT |
@@ -436,7 +432,7 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 | lightningcss-linux-x64-gnu@1.33.0 | MPL-2.0 |
 | lightningcss-linux-x64-musl@1.33.0 | MPL-2.0 |
 | lightningcss@1.33.0 | MPL-2.0 |
-| lists@1.2.3 | UNLICENSED |
+| lists@1.2.4 | MIT |
 | lodash.debounce@4.0.8 | MIT |
 | lodash.throttle@4.1.1 | MIT |
 | log-symbols@2.2.0 | MIT |

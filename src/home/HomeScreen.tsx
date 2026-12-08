@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -22,6 +22,7 @@ import { storage } from "@/src/utils/storage";
 import { colors, radii, spacing, stlBright, typography } from "@/src/theme";
 import { StlSpaceBackground } from "@/src/components/StlSpaceBackground";
 import { PromoBanner } from "@/src/components/PromoBanner";
+import { promoReserve } from "@/src/components/promo-layout";
 import { FilterMenu } from "@/src/lists/FilterMenu";
 import { NewListSheet, type NewListChoice } from "@/src/lists/NewListSheet";
 import { templateForList, type TemplateId } from "@/src/lists/templates";
@@ -42,7 +43,7 @@ import {
   resetChecks,
   clearCheckOff,
   countCheckedItems,
-  formatListCardMeta,
+  formatCardSubtitle,
   formatReasonLine,
   formatSignedTotal,
   hidesCheckedByDefault,
@@ -348,7 +349,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
           <View style={styles.cardTitles}>
             <Text style={styles.cardTitle} numberOfLines={2}>{list.title || t.label}</Text>
             <Text style={styles.cardMeta} numberOfLines={1}>
-              {t.id === list.kind ? formatListCardMeta(list) : `${t.label} · ${formatListCardMeta(list).split(" · ")[1] ?? ""}`}
+              {formatCardSubtitle(list, t.label, list.title || t.label)}
             </Text>
           </View>
           <Pressable
@@ -437,7 +438,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
         </View>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.body, { paddingBottom: spacing.lg }]}
+          contentContainerStyle={[styles.body, { paddingBottom: spacing.lg + (keyboardUp ? 0 : promoReserve(insets.bottom)) }]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.editorTop}>
@@ -611,7 +612,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
 
             <ScrollView
               style={styles.scroll}
-              contentContainerStyle={[styles.body, { paddingBottom: spacing.lg }]}
+              contentContainerStyle={[styles.body, { paddingBottom: spacing.lg + (keyboardUp ? 0 : promoReserve(insets.bottom)) }]}
               keyboardShouldPersistTaps="handled"
             >
               {lists.length === 0 ? (

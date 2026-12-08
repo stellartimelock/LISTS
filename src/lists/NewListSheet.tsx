@@ -1,7 +1,7 @@
 // New list sheet: pick a template, name it, create. Home kind chips are
 // filters now; this sheet is the one way to start a list.
 
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";

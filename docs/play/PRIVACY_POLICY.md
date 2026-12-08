@@ -4,7 +4,7 @@ Effective: <DATE WHEN PUBLISHED>
 App: Mega List (`com.stellartimelock.lists`), by StellarTimeLock
 Contact: <CONTACT EMAIL, Isaac to choose>
 
-Mega List keeps your lists on your own phone. It has no server, no account system, no ads SDK, no analytics and no crash reporting. We do not collect, receive, sell or share any personal data.
+Mega List keeps your lists on your own phone. It has no server, no account system, no ad SDK, no analytics and no crash reporting. We do not collect, receive, sell or share any personal data.
 
 ## What the app stores, and where
 
@@ -25,7 +25,11 @@ Mega List keeps your lists on your own phone. It has no server, no account syste
 
 ## Network
 
-Mega List does not connect to the internet and does not request the internet permission. Tapping the StellarTimeLock wallet banner or link opens the Google Play Store app (or your browser), which is then governed by Google's privacy policy. Mega List sends nothing when you tap it.
+Mega List does not connect to the internet and does not request the internet permission. Tapping the StellarTimeLock wallet button or link opens the Google Play Store app (or your browser), which is then governed by Google's privacy policy. Mega List sends nothing when you tap it.
+
+## Ads
+
+Mega List contains one house ad: a small StellarTimeLock wallet button on Home and List detail. It is not an ad network. It loads nothing, tracks nothing and sends nothing; tapping it only opens the wallet's Google Play page.
 
 ## Permissions
 

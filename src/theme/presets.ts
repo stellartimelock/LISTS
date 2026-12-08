@@ -146,8 +146,6 @@ export const stlBright = {
   gold: "#CDB069",
   goldWash: "rgba(245, 200, 66, 0.10)",
   teal: "#7EE0F2",
-  /** Strip under the banner (system nav area). */
-  navStrip: "#12082E",
   /** Fallback sky colour under the art while it loads. */
   sky: "#7A5CF8",
   pill: "#000000",

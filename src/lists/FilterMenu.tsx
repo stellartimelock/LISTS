@@ -2,7 +2,7 @@
 // The button reads like "All lists (6) ▾". Tapping it opens a sheet with All plus each
 // kind that has lists, with its emoji and count. Picking one filters and closes the sheet.
 
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

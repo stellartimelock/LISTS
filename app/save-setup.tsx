@@ -1,4 +1,4 @@
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -373,7 +373,7 @@ export default function SaveSetupScreen() {
         <Feather name="lock" size={32} color={colors.teal} />
         <Text style={styles.title}>Your Stellar key</Text>
         <Text style={styles.body}>
-          The seed stays in memory for this visit. This phone can keep a keystore-wrapped copy of the derived key for fingerprint unlock. The seed itself is never saved.
+          The seed stays in memory for this visit and is never saved. Mega List keeps only your public key (the G address) on this phone, so you do not have to type the seed again.
         </Text>
 
         {canBiometric ? (

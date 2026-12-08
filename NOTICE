@@ -1,0 +1,20 @@
+Mega List
+Copyright (c) 2026 Isaac Schuster / StellarTimeLock. Released under the MIT License (see LICENSE).
+
+Third-party software in the app
+-------------------------------
+Mega List is built with open-source packages, almost all under the MIT, Apache-2.0, ISC or BSD licenses.
+The full list with each license is in docs/open-source/THIRD_PARTY_LICENSES.md. Each package keeps its own
+license and copyright notice; they ship inside the package files in node_modules and in the app bundle.
+
+Icon font
+---------
+Feather icons (the only icon font the app bundles): Copyright (c) 2013-2017 Cole Bemis. MIT License.
+https://github.com/feathericons/feather
+Loaded through @expo/vector-icons (MIT, Copyright (c) 2015-present Expo). The other icon fonts that
+package contains (FontAwesome, Ionicons, Material Icons and others) are not imported by this app and are
+not bundled in the release build.
+
+Vendored code
+-------------
+vendor/decode-uri-component: MIT, Copyright (c) Sam Verschueren. Its license file is kept in that folder.

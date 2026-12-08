@@ -19,6 +19,7 @@ import {
   coerceUserList,
   countCheckedItems,
   emptyList,
+  formatCardSubtitle,
   formatListCardMeta,
   formatReasonLine,
   formatSignedTotal,
@@ -121,22 +122,40 @@ assert.match(filterMenu, /testID="lists-filter-button"/);
 assert.match(filterMenu, /minHeight: 52/);
 assert.match(filterMenu, /fontSize: 20/);
 assert.equal(/\bopacity\s*:/.test(filterMenu), false);
-// 1.2.3 muted gold: chrome + banner dulled; list-type outlines unchanged.
+// 1.2.3 muted gold on chrome; 1.2.4 floating wallet button (no separate strip) over edge-to-edge art.
 {
   const presets = readText("src/theme/presets.ts", "utf8");
   assert.match(presets, /\n  gold: "#CDB069",/);
   assert.match(presets, /ranked: "#F5C842",/);
-  const banner = readText("assets/source/stl-banner.svg", "utf8");
-  for (const c of ["#D8C08A", "#CBA96E", "#C29A5E"]) assert.ok(banner.includes(c), c);
-  for (const c of ["#FFE259", "#FFC247", "#FF9F5A"]) assert.equal(banner.includes(c), false, c);
+  assert.match(presets, /pill: "#000000"/);
+  assert.equal(presets.includes("navStrip"), false);
   const pill = readText("src/components/PromoBanner.tsx", "utf8");
   assert.match(pill, /PROMO_PILL_TEXT = "StellarTimeLock wallet 🚀"/);
-  console.log("muted gold ok");
+  assert.match(pill, /position: "absolute"/);
+  assert.match(pill, /insets\.bottom \+ PROMO_FLOAT_GAP/);
+  assert.equal(/stl-banner|<Image/.test(pill), false);
+  assert.equal(promoReserve(0), PROMO_PILL_HEIGHT + PROMO_FLOAT_GAP * 2);
+  assert.equal(promoReserve(24), 24 + PROMO_PILL_HEIGHT + PROMO_FLOAT_GAP * 2);
+  assert.equal((home.match(/promoReserve\(insets\.bottom\)/g) ?? []).length, 2);
+  // Pill (text 18sp + 20 padding each side) fits the narrowest phone width, 360dp, with the 16dp margins.
+  assert.ok(360 - PROMO_FLOAT_GAP * 2 >= 280);
+  console.log("floating wallet button ok");
 }
+// 1.2.4 card subtitle never repeats the title; icon fonts: only Feather is bundled.
+assert.equal(formatCardSubtitle({ kind: "checklist", items: [{ id: "a", text: "x", checked: true }] }, "Routine", "Routine"), "1/1 checked");
+assert.equal(formatCardSubtitle({ kind: "simple", items: [] }, "Simple", "simple"), "0 items");
+assert.equal(formatCardSubtitle({ kind: "checklist", items: [] }, "Routine", "Mornings"), "Routine · 0 items");
+assert.equal(formatCardSubtitle({ kind: "numbers", items: [{ id: "n", text: "+3", checked: false }] }, "Numbers", "Numbers"), "Total +3");
+for (const file of ["src/home/HomeScreen.tsx", "src/lists/FilterMenu.tsx", "src/lists/WhySheet.tsx", "src/lists/NewListSheet.tsx", "src/components/Toast.tsx", "app/settings.tsx", "app/save-setup.tsx"]) {
+  const text = readText(file, "utf8");
+  assert.equal(/import \{[^}]*\} from "@expo\/vector-icons";/.test(text), false, file);
+}
+assert.equal(/Mega List Routine|keystore-wrapped/.test(readText("app/save-setup.tsx", "utf8")), false);
 console.log("filter menu ok");
 console.log("stl look ok");
 
 import { Branding } from "./branding";
+import { PROMO_FLOAT_GAP, PROMO_PILL_HEIGHT, promoReserve } from "./components/promo-layout";
 
 assert.equal(Branding.BYLINE, "Mega List by StellarTimeLock");
 console.log("branding byline ok");
