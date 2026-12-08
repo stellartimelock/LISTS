@@ -43,7 +43,7 @@ Productivity
 Lists, Checklist, Productivity, Notes, Organizer
 
 ## Contact
-Email: <CONTACT EMAIL, Isaac to choose; the sibling listings use isaacdschuster@gmail.com>
+Email: <CONTACT EMAIL, Isaac to choose; use a project address, not a personal one>
 Website: https://megalist.stellartimelock.com (interim: https://mega-list-web.pages.dev)
 Privacy policy: https://megalist.stellartimelock.com/privacy.html
 
