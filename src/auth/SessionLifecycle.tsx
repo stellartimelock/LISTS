@@ -1,14 +1,13 @@
-// Root back backgrounds the task. A long background or a phone lock ends the session.
+// Root back backgrounds the task instead of finishing it. Since 1.2.2 there is no
+// background lock: Mega List stays signed in until the user signs out (Settings).
 
-import { usePathname, useRouter } from "expo-router";
+import { usePathname } from "expo-router";
 import { useEffect, useRef } from "react";
-import { AppState, BackHandler } from "react-native";
+import { BackHandler } from "react-native";
 
-import { consumeLockedWhileAway, moveTaskToBack } from "@/src/native/session-keep";
-import { noteBackground, noteForeground } from "@/src/auth/session-runtime";
+import { moveTaskToBack } from "@/src/native/session-keep";
 
 export function SessionLifecycle() {
-  const router = useRouter();
   const pathname = usePathname();
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
@@ -21,24 +20,6 @@ export function SessionLifecycle() {
     });
     return () => sub.remove();
   }, []);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (next) => {
-      if (next === "background" || next === "inactive") {
-        noteBackground(Date.now());
-        return;
-      }
-      if (next !== "active") return;
-      void (async () => {
-        const locked = await consumeLockedWhileAway();
-        const still = noteForeground(Date.now(), locked);
-        if (!still && pathRef.current !== "/save-setup") {
-          router.replace("/save-setup");
-        }
-      })();
-    });
-    return () => sub.remove();
-  }, [router]);
 
   return null;
 }

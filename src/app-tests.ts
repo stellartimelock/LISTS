@@ -114,6 +114,14 @@ for (const file of ["src/components/PromoBanner.tsx", "src/home/HomeScreen.tsx",
 }
 assert.match(home, /<PromoBanner \/>/);
 assert.match(home, /<StlSpaceBackground variant=/);
+const filterMenu = readText("src/lists/FilterMenu.tsx", "utf8");
+assert.match(home, /<FilterMenu/);
+assert.equal(/horizontal/.test(home), false);
+assert.match(filterMenu, /testID="lists-filter-button"/);
+assert.match(filterMenu, /minHeight: 52/);
+assert.match(filterMenu, /fontSize: 20/);
+assert.equal(/\bopacity\s*:/.test(filterMenu), false);
+console.log("filter menu ok");
 console.log("stl look ok");
 
 import { Branding } from "./branding";
@@ -550,8 +558,9 @@ assert.equal((again2.entries[LISTS_KEY] as UserList[]).length, 1);
 console.log("legacy copy-only merge ok");
 
 import { runPersistenceTests } from "./persistence-tests";
+import { runSessionTests } from "./session-tests";
 
-runPersistenceTests().catch((err) => {
+runPersistenceTests().then(() => runSessionTests()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

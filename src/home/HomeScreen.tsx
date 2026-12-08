@@ -22,6 +22,7 @@ import { storage } from "@/src/utils/storage";
 import { colors, radii, spacing, stlBright, typography } from "@/src/theme";
 import { StlSpaceBackground } from "@/src/components/StlSpaceBackground";
 import { PromoBanner } from "@/src/components/PromoBanner";
+import { FilterMenu } from "@/src/lists/FilterMenu";
 import { NewListSheet, type NewListChoice } from "@/src/lists/NewListSheet";
 import { templateForList, type TemplateId } from "@/src/lists/templates";
 import {
@@ -66,6 +67,7 @@ export interface HomePreview {
   lists: UserList[];
   openId?: string | null;
   newSheet?: boolean;
+  filterOpen?: boolean;
 }
 
 export default function ListsScreen({ preview }: { preview?: HomePreview } = {}) {
@@ -316,7 +318,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
     shouldShowCheckedToggle(open.kind, open.items, { showChecked, pendingWhyId: whyItemId })
   );
 
-  // Filter chips: All + one per list type that has lists.
+  // Filter menu: All + one per list type that has lists.
   const filters = useMemo(() => {
     const counts = new Map<TemplateId, { label: string; glyph: string; n: number }>();
     for (const list of lists) {
@@ -599,30 +601,12 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
             </View>
 
             {filters.length > 1 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.filterScroll}
-                contentContainerStyle={styles.filters}
-              >
-                {[{ id: "all" as Filter, label: "All", glyph: "", n: lists.length }, ...filters].map((f) => {
-                  const on = activeFilter === f.id;
-                  return (
-                    <Pressable
-                      key={f.id}
-                      onPress={() => setFilter(f.id)}
-                      style={[styles.chip, on && styles.chipOn]}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: on }}
-                      testID={`lists-filter-${f.id}`}
-                    >
-                      <Text style={[styles.chipText, on && styles.chipTextOn]}>
-                        {f.glyph ? `${f.glyph} ` : ""}{f.label} {f.n}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <FilterMenu
+                options={[{ id: "all" as Filter, label: "All lists", glyph: "", n: lists.length }, ...filters]}
+                value={activeFilter}
+                onChange={setFilter}
+                initialOpen={!!preview?.filterOpen}
+              />
             ) : null}
 
             <ScrollView
@@ -683,13 +667,7 @@ const styles = StyleSheet.create({
 
   newBtn: { width: "100%", minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: stlBright.card, borderRadius: radii.md, borderWidth: 2.5, borderColor: stlBright.gold, shadowColor: stlBright.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
   newBtnText: { color: stlBright.gold, fontSize: 20, fontWeight: "800" },
-
-  filterScroll: { flexGrow: 0, width: "100%" },
-  filters: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm, gap: 8, alignItems: "center" },
-  chip: { minHeight: 48, justifyContent: "center", paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: 2, borderColor: stlBright.line, backgroundColor: stlBright.card },
-  chipOn: { borderColor: stlBright.gold },
-  chipText: { color: stlBright.text2, fontSize: 18, fontWeight: "600" },
-  chipTextOn: { color: stlBright.text, fontWeight: "800" },
+      
 
   body: { width: "100%", paddingHorizontal: spacing.md, paddingTop: 2, gap: 10 },
 

@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.2.1 (versionCode 12, iOS buildNumber 10)
+- Current version: 1.2.2 (versionCode 13, iOS buildNumber 11)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.1 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.2 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -49,15 +49,14 @@ Root cause: Android 12+ finishes the root activity on back (Expo's `invokeDefaul
 - On launch, trust the stored URI only when that list still covers it. Prompt once when the URI is missing or the grant is gone. If the system cannot be asked, do not prompt.
 - Older trees with `OS/Lists/lists/Lists.json` are read only (copy-only merge since 1.2.0). Before a write, copy the current live file to `<file>.bak` and verify the copy.
 - List JSON stays plain. No device-bound encryption of the save.
-- Root back calls `moveTaskToBack` and does not finish the activity. The derived key stays for the process lifetime.
-- Background lock, chosen in Settings: 15 minutes (default) or until the phone locks. Either one clears the in-memory key only. The keystore wrap remains.
-- Cold start unwraps an Android Keystore AES-GCM copy of the 32-byte derived key with BIOMETRIC_STRONG only. No DEVICE_CREDENTIAL / PIN fallback. The plain seed is never stored. Sign-out deletes the wrap.
+- Root back calls `moveTaskToBack` and does not finish the activity.
+- Superseded in 1.2.2 (see the 1.2.2 decision): the 15-minute / until-lock background lock and the fingerprint wrap are gone. Mega List stays signed in until sign-out. An older 1.1.x wrap is read once (one fingerprint tap) and then deleted.
 - Seed field: `importantForAutofill=yes`, hints `password` and `seed`, stable id `megalist_seed_field`. Clearing the field asks autofill again.
 
 ## Decision — unlock, fingerprint, import (1.1.5)
 Unlock is a two-step gate (folder grant, then key). `isStellarTimeLockInstalled()` runs on save-setup mount, including when the folder grant already exists and the screen skips to the key step.
 
-When a wrapped derived key exists, save-setup auto-launches the fingerprint prompt. Fingerprint is BIOMETRIC_STRONG only — no DEVICE_CREDENTIAL / PIN fallback on the prompt or the Keystore key. The wrap uses alias `megalist_derived_wrap_v2` and prefs `megalist_keystore_wrap_v2` so the old credential-allowed key is not reused.
+Superseded in 1.2.2: new installs no longer write a wrap. When an older wrapped derived key exists, save-setup still auto-launches the fingerprint prompt once to adopt it into the saved session. Fingerprint is BIOMETRIC_STRONG only — no DEVICE_CREDENTIAL / PIN fallback on the prompt or the Keystore key. The wrap uses alias `megalist_derived_wrap_v2` and prefs `megalist_keystore_wrap_v2` so the old credential-allowed key is not reused.
 
 If fingerprint is cancelled or there is no wrap: offer **From StellarTimeLock** (`PICK_KEY`, action `com.stellartimelock.wallet.action.PICK_KEY`, package `com.stellartimelock`, `secret` extra, `PICK_KEY` permission). Paste / recovery phrase is the last option. After a successful seed / phrase / PICK_KEY / create-new unlock, store the wrap automatically. Do not swallow wrap failures; show a short message. Cache only the 32-byte derived key, never the seed.
 
@@ -101,7 +100,7 @@ List cards for checkable lists show progress as `checked/total` (e.g. `Checklist
 Isaac: "Theme needs redesign" and "were missing a bunch of lists way to create new ones". He approved the redesign and the new create flow.
 - Icon: unchanged from 1.1.x (original Mega List icon files in `assets/images/` and `website/icon.png`). Isaac reviewed a new stacked-cards icon on PR #19 and said the old icon was better, so it was dropped.
 - Theme: the original Deep Space palette is kept, with cyan/teal `#7EC8E3` as the main accent (buttons, selected chips, toggles) and gold `#E8C56A` used sparingly (key, seed, inline messages). The original kind tints are kept: checklist green, packing teal, ranked gold, numbered violet, simple slate, numbers muted steel. The 1.2.0 layout stays: body 20sp, meta 18sp, title 26sp, tighter cards, and no 🌌 in the header. The 14-colour widget accent picker and the "OS —" font sample are gone. Isaac on PR #19: "The old icon and colors were better. Keep the overall layout thats good."
-- Create: full-width **New list** button → sheet (name + template). Home chips filter by list type.
+- Create: full-width **New list** button → sheet (name + template). The Home filter dropdown filters by list type.
 - Templates (kind behaviour reused): Checklist, Shopping, Packing, Chores / Routine, Ranked, Wishlist, Gift list, Bucket list, Reading / Watch, Numbered, Simple, Ideas / Notes, Numbers. Shopping, Packing, and Routine offer starter items (switch in the sheet).
 - Ranked and numbered lists reorder with up/down arrows.
 - Chores / Routine: checks clear on the first open of a new local day, plus a **Reset checks (N)** button.
@@ -126,14 +125,24 @@ This is a look-only restyle. Wiring, screens, features and the 1.2.0 layout are 
   - The banner sits in the layout flow, so scrolling content ends above it. It hides while the keyboard is up.
   - The banner never promises free money or a giveaway; it only names the wallet (Isaac, Dec 7 2026).
 
+## Decision — stay signed in, filter dropdown (1.2.2, Isaac Dec 7 2026 10:27 PM AZ)
+Isaac: "shouldnt Have to put my seed in every time. Once per install."
+- **Root cause.** The only thing that survived a restart was a Keystore wrap of the derived key that needed a BIOMETRIC_STRONG prompt to write and another to read (1.1.5). It was written only if that prompt succeeded when the seed was entered. If the prompt was cancelled, no strong fingerprint was enrolled, or the wrap failed, the app showed a small "not saved" toast and saved nothing. The next cold start had no session, so it asked for the seed. On top of that, the 15-minute background lock (and until-phone-lock) cleared the in-memory key and sent the user back to save-setup. No session was ever kept in `expo-secure-store` (it was a dependency but unused). The 1.2.0 and 1.2.1 restyles did not touch any of this: the only auth-area changes since 1.1.8 are the relocate check in the gate and the boot hold for storage.
+- **Now.** `src/auth/session-store.ts` + `session-port.ts`. After one seed entry (S…, recovery phrase, PICK_KEY or Create new key) the app derives the public G key (`src/auth/ed25519.ts`, pure BigInt, SHA-512 from expo-crypto) and saves only `{ v: 1, g, at }` under `stl_lists_session_v1` in expo-secure-store (Android Keystore backed). The seed is never written anywhere or logged. The derived key is not kept either, because nothing in Mega List uses it (saves are plain JSON).
+- **Launch.** `resolveGateDestination` reads the saved session first. A saved session goes straight to Home. The one-time relocate offer still comes first when it is pending. There is no background lock now, and SessionLifecycle only keeps root back = move task to back.
+- **Sign out** (Settings, `settings-sign-out`) deletes the saved session and any older fingerprint wrap, then returns to the key step. Uninstall removes the secure store with the app (`allowBackup` is false).
+- **Older installs.** A 1.1.x fingerprint wrap, if present, is adopted once with one fingerprint tap on first launch and then deleted. If there is none, the seed is entered once after updating. Save files, folder grants and the storage keys (including the old "XLM Vault" ones) are untouched.
+- **Tests.** `src/session-tests.ts`: a second launch skips the seed prompt (gate goes to `/(app)`); the only write is one small record under one key; neither the seed (S…, lowercase, hex, base64) nor any S… string appears in any stored value or log; sign out wipes it; a damaged record means signed out; ed25519 matches the RFC 8032 vectors and Node's own ed25519.
+- **Home filter.** The sideways chip row is replaced by one full-width dropdown button (`lists-filter-button`, "All lists (6) ▾", at least 52px, gold outline, dark violet fill, 20sp). It opens a sheet (`lists-filter-menu`) with All plus each kind in use: emoji at full brightness, label, count, and a gold check on the selected row. Picking one filters and closes. Filter logic is unchanged. Component: `src/lists/FilterMenu.tsx`.
+
 ## Seed
 - The plain seed stays in process memory only and is never written to disk.
-- Fingerprint (BIOMETRIC_STRONG only) unwraps a Keystore-wrapped derived key. It never receives the seed. No PIN / device-credential fallback.
+- 1.2.2: the seed is asked for once per install. Only the public G key is kept (expo-secure-store, Android Keystore backed). Sign out in Settings wipes it. An older 1.1.x fingerprint wrap (BIOMETRIC_STRONG only, no PIN fallback) is read once, adopted and deleted.
 - The seed comes from the StellarTimeLock wallet `PICK_KEY` (`com.stellartimelock`, action `com.stellartimelock.wallet.action.PICK_KEY`).
 - New users can **Create a new key** (generates random S… seed, must acknowledge backup) or **I already have a seed** (type S… or enter 12/24-word BIP-39 recovery phrase).
-- Login is never skippable. The gate requires a persisted folder and an unlock (in-memory session or keystore).
-- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted, shown once as the relocate offer for an older folder), Step 2 = fingerprint when a wrap exists, otherwise From StellarTimeLock, then paste/phrase last. Neither requirement can be skipped.
-- Settings: Import lists, change save folder, re-enter/replace seed, 15-minute background lock or until the phone locks, app version, developer byline.
+- Login is never skippable. The gate requires a persisted folder and a saved session (or one seed entry).
+- Save-setup is a two-step wizard: Step 1 = folder (skipped when the grant is still persisted, shown once as the relocate offer for an older folder), Step 2 = From StellarTimeLock, then paste/phrase (fingerprint only when an older wrap exists). Step 2 is skipped for a signed-in phone.
+- Settings: Import lists, change save folder, re-enter/replace seed, the signed-in public key, app version, developer byline, Sign out.
 - Root back moves the task to the background.
 
 ## Reset
@@ -154,18 +163,18 @@ This is a look-only restyle. Wiring, screens, features and the 1.2.0 layout are 
 ## Phone fit
 Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this as still to-do.
 - Screens fill the device width (`width: "100%"`). No fixed canvas width.
-- Home filter chips scroll sideways in one row (they are filters, not create actions). The New list sheet grid wraps to two columns.
+- Home has one full-width filter dropdown button (1.2.2). Its menu lists All plus each kind in use. The New list sheet grid wraps to two columns.
 - Rank / numbered indexes have room for two digits (`minWidth: 36`).
 - The list scrolls above the home indicator and the keyboard.
 - Body copy is 20sp / 28 line-height and wraps inside its box (`flexShrink: 1`).
 
 ## Screens on main
-- Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
-- Save setup: two-step wizard — Step 1 allow `StellarTimeLock backups` (one-time; or the one-time relocate offer), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
-- Home: title “Mega List” + settings gear, full-width outlined gold **New list** button, filter chips (All + one per list type in use), list cards (glyph, title, type · progress, ⋮ menu). Tapping a card opens the list full-screen; system back or ← returns to Home. System back on Home backgrounds the app. Quiet `numbers` is a running total, not casino chrome.
+- Boot: persisted folder grant AND a saved session → lists (no seed prompt). A saved folder without a session → save-setup key step (once per install). Missing grant → folder step.
+- Save setup: two-step wizard — Step 1 allow `StellarTimeLock backups` (one-time; or the one-time relocate offer), Step 2 From StellarTimeLock / paste or phrase (fingerprint only to adopt an older wrap). Byline at the bottom of each step.
+- Home: title “Mega List” + settings gear, full-width outlined gold **New list** button, filter dropdown (**All lists (N) ▾**, then one row per list type in use with its emoji and count), list cards (glyph, title, type · progress, ⋮ menu). Tapping a card opens the list full-screen; system back or ← returns to Home. System back on Home backgrounds the app. Quiet `numbers` is a running total, not casino chrome.
 - New list sheet: name field, 13 templates (2-column grid), hint, optional starter items, **Create**.
 - List view: type tag + hint, items card, add row, ranked/numbered up/down arrows, routine **Reset checks (N)**. Checklist/packing: checked items hide by default, **Show checked (N)** at the bottom of the editor, ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on; the item stays visible until Save/Skip, and cancel unchecks a fresh check-off. Checkable list cards show `checked/total`.
-- Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.
+- Settings: Import lists, change folder, re-enter seed, Signed in (public key), other apps by dev, app version, “Mega List by StellarTimeLock” byline, Sign out.
 
 ## Phone install
 Phone installs go through FlipSend. Do not ask Isaac to sideload.
