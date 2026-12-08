@@ -7,13 +7,17 @@ Mega List is built with open-source packages, almost all under the MIT, Apache-2
 The full list with each license is in docs/open-source/THIRD_PARTY_LICENSES.md. Each package keeps its own
 license and copyright notice; they ship inside the package files in node_modules and in the app bundle.
 
-Icon font
----------
-Feather icons (the only icon font the app bundles): Copyright (c) 2013-2017 Cole Bemis. MIT License.
+Icon fonts
+----------
+Feather icons (the only icon font the app imports): Copyright (c) 2013-2017 Cole Bemis. MIT License.
 https://github.com/feathericons/feather
-Loaded through @expo/vector-icons (MIT, Copyright (c) 2015-present Expo). The other icon fonts that
-package contains (FontAwesome, Ionicons, Material Icons and others) are not imported by this app and are
-not bundled in the release build.
+Loaded through @expo/vector-icons (MIT, Copyright (c) 2015-present Expo). The app imports only
+@expo/vector-icons/Feather, so FontAwesome, Ionicons, Material Icons and the other icon fonts in that
+package are not bundled in the release build.
+
+Material Symbols (Google), bundled font file: Apache License 2.0, Copyright Google LLC.
+https://github.com/google/material-design-icons  (npm: @expo-google-fonts/material-symbols, MIT AND Apache-2.0)
+It is pulled in by expo-symbols, a dependency of expo-router, and is not used by Mega List's own screens.
 
 Vendored code
 -------------
