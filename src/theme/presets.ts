@@ -142,7 +142,8 @@ export const stlBright = {
   text: "#FFF8E7",
   text2: "#DAD3F5",
   text3: "#B3A9E0",
-  gold: "#F5C842",
+  /** Muted gold since 1.2.3 (was bright #F5C842): gear/back circles, New list, filter dropdown, + button. */
+  gold: "#CDB069",
   goldWash: "rgba(245, 200, 66, 0.10)",
   teal: "#7EE0F2",
   /** Strip under the banner (system nav area). */
