@@ -121,6 +121,18 @@ assert.match(filterMenu, /testID="lists-filter-button"/);
 assert.match(filterMenu, /minHeight: 52/);
 assert.match(filterMenu, /fontSize: 20/);
 assert.equal(/\bopacity\s*:/.test(filterMenu), false);
+// 1.2.3 muted gold: chrome + banner dulled; list-type outlines unchanged.
+{
+  const presets = readText("src/theme/presets.ts", "utf8");
+  assert.match(presets, /\n  gold: "#CDB069",/);
+  assert.match(presets, /ranked: "#F5C842",/);
+  const banner = readText("assets/source/stl-banner.svg", "utf8");
+  for (const c of ["#D8C08A", "#CBA96E", "#C29A5E"]) assert.ok(banner.includes(c), c);
+  for (const c of ["#FFE259", "#FFC247", "#FF9F5A"]) assert.equal(banner.includes(c), false, c);
+  const pill = readText("src/components/PromoBanner.tsx", "utf8");
+  assert.match(pill, /PROMO_PILL_TEXT = "StellarTimeLock wallet 🚀"/);
+  console.log("muted gold ok");
+}
 console.log("filter menu ok");
 console.log("stl look ok");
 

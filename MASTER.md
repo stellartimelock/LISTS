@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.2.2 (versionCode 13, iOS buildNumber 11)
+- Current version: 1.2.3 (versionCode 14, iOS buildNumber 12)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.2 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.3 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -134,6 +134,12 @@ Isaac: "shouldnt Have to put my seed in every time. Once per install."
 - **Older installs.** A 1.1.x fingerprint wrap, if present, is adopted once with one fingerprint tap on first launch and then deleted. If there is none, the seed is entered once after updating. Save files, folder grants and the storage keys (including the old "XLM Vault" ones) are untouched.
 - **Tests.** `src/session-tests.ts`: a second launch skips the seed prompt (gate goes to `/(app)`); the only write is one small record under one key; neither the seed (S…, lowercase, hex, base64) nor any S… string appears in any stored value or log; sign out wipes it; a damaged record means signed out; ed25519 matches the RFC 8032 vectors and Node's own ed25519.
 - **Home filter.** The sideways chip row is replaced by one full-width dropdown button (`lists-filter-button`, "All lists (6) ▾", at least 52px, gold outline, dark violet fill, 20sp). It opens a sheet (`lists-filter-menu`) with All plus each kind in use: emoji at full brightness, label, count, and a gold check on the selected row. Picking one filters and closes. Filter logic is unchanged. Component: `src/lists/FilterMenu.tsx`.
+
+## Decision — muted gold (1.2.3, Isaac Dec 8 2026 7:30 AM AZ)
+Isaac: "Fix the bottom banner. duller color, and then the line that goes around the icon itself, the bright yellow." Look-only change.
+- Bottom banner strip: bright yellow→orange `#FFE259` → `#FFC247` → `#FF9F5A` becomes muted gold→soft amber `#D8C08A` → `#CBA96E` → `#C29A5E` (`assets/source/stl-banner.svg`, re-rendered to `assets/images/stl/stl-banner.png`). The black pill (white outline, white text "StellarTimeLock wallet 🚀"), the ink outline and the Play link are unchanged.
+- Chrome gold token `stlBright.gold`: bright `#F5C842` becomes muted gold `#CDB069`. This covers the gear circle, the back-arrow circle, the New list button outline and text, the add **+** button outline and icon, the filter dropdown outline and chevron, the filter sheet outline, and the selected filter row outline and check.
+- Unchanged: list-type outlines, including ranked `#F5C842` (`stlBright.kind.ranked`), the sky art, emojis, layout, wiring and the 1.2.2 sign-in.
 
 ## Seed
 - The plain seed stays in process memory only and is never written to disk.
