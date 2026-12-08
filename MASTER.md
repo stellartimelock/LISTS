@@ -189,7 +189,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 - The muted gold from 1.2.3 stays on the gear, back arrow, New list, filter dropdown and add button.
 - Home cards no longer repeat the title as the subtitle: a list titled "Routine" shows `3 items` or `1/3 checked`, not `Routine · 1/3`. A list with another title still shows `Type · progress`.
 - Key step copy: the seed stays in memory and is never saved; only the public key stays on the phone. No mention of a keystore-wrapped key.
-- Icon fonts: icons import from `@expo/vector-icons/Feather`, so only the Feather font is bundled. `expo-audio` and `expo-image-picker` are removed (unused).
+- Icon fonts: icons import from `@expo/vector-icons/Feather`, so only the Feather font and the Material Symbols font (Apache-2.0, pulled in by expo-router via expo-symbols) are bundled; the other 18 icon fonts are gone. `expo-audio` and `expo-image-picker` are removed (unused).
 - The app declares **Contains ads** on Google Play because of this house ad. It has no ad SDK, no tracking and no analytics.
 
 ## Open source and Play

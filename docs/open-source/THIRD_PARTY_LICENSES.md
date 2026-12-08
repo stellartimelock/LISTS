@@ -67,7 +67,7 @@ Generated with `license-checker-rseidelsohn --production` over `npm ci` of `pack
 
 - `lightningcss*` (MPL-2.0): build tooling pulled in by Expo/Metro, not shipped in the APK/AAB. MPL-2.0 is file-level copyleft; compatible with MIT/Apache-2.0 projects and GPL-3.0 (MPL-2.0 section 3.3).
 - `node-forge` ((BSD-3-Clause OR GPL-2.0)): build tooling (Expo CLI), not shipped. Take the BSD-3-Clause option.
-- Icon fonts: since 1.2.4 the app imports `@expo/vector-icons/Feather`, so only the Feather font (MIT, (c) Cole Bemis) is bundled. The other icon fonts in `@expo/vector-icons` (FontAwesome, Ionicons, Material Symbols and so on) are no longer in the APK/AAB. Notice: `NOTICE`.
+- Icon fonts: since 1.2.4 the app imports `@expo/vector-icons/Feather`, so only the Feather font (MIT, (c) Cole Bemis) and the Material Symbols font (Apache-2.0, Google; pulled in by `expo-symbols` through `expo-router`, 966 KB) are bundled. The 18 other icon fonts in `@expo/vector-icons` (FontAwesome, Ionicons and so on) are no longer in the APK/AAB. Notices: `NOTICE`.
 - `caniuse-lite` (CC-BY-4.0) and `argparse` (Python-2.0): build tooling only.
 - `vendor/decode-uri-component` (MIT, (c) Sam Verschueren): vendored in-repo with its `license` file kept. Keep it.
 - `lists@1.2.4`: this app itself, MIT (see `LICENSE`).
