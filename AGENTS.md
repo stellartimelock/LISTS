@@ -1,5 +1,5 @@
 # AGENTS.md
 
-Read MASTER.md before doing anything; update it when decisions change.
+Read MASTER.md before changing anything; update it in the same PR when a decision changes.
 
-Cross-app context (all apps, infrastructure, rules): stellartimelock/STL_CORE MASTER_ALL.md.
+Verify locally with `npm test` and `npx tsc --noEmit`.

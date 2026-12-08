@@ -1,6 +1,6 @@
 // The action slot exists for SorobanError handling — when a transaction fails with a retryable category, the screen passes a Retry action and the toast renders a tappable chip next to the message.
 
-import { Feather } from "@expo/vector-icons";
+import Feather from "@expo/vector-icons/Feather";
 import React, {
   createContext,
   useCallback,

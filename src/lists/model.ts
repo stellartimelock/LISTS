@@ -302,6 +302,23 @@ export function formatListCardMeta(list: Pick<UserList, "kind" | "items">): stri
   return `${meta.label} · ${total} item${total !== 1 ? "s" : ""}`;
 }
 
+/**
+ * Card subtitle under a list's title. When the title is just the type name, the type is left out
+ * so the card does not say the same word twice ("Routine / Routine").
+ */
+export function formatCardSubtitle(
+  list: Pick<UserList, "kind" | "items">,
+  typeLabel: string,
+  title: string,
+): string {
+  const full = formatListCardMeta(list);
+  const counts = full.slice(full.indexOf(" · ") + 3);
+  if (title.trim().toLowerCase() !== typeLabel.trim().toLowerCase()) return `${typeLabel} · ${counts}`;
+  if (list.kind === "numbers") return `Total ${counts}`;
+  if (LIST_KIND_META[list.kind].checks && list.items.length > 0) return `${counts} checked`;
+  return counts;
+}
+
 export function showCheckedToggleLabel(showChecked: boolean, checkedCount: number): string {
   return showChecked ? `Hide checked (${checkedCount})` : `Show checked (${checkedCount})`;
 }

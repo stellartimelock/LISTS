@@ -1,6 +1,6 @@
 # Mega List: Play Console Data safety answers (DRAFT, nothing entered in Play Console)
 
-Based on code at 1.2.3 plus the permission changes in this branch (INTERNET and others blocked). Verified with `aapt2 dump badging` on a release build of this branch (LISTS-1.2.3-play.apk, same manifest as the AAB): USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, ACCESS_NETWORK_STATE, WAKE_LOCK, the wallet PICK_KEY permission and the app's own DYNAMIC_RECEIVER signature permission. Re-check the final AAB before submitting.
+Based on code at 1.2.4 plus the permission changes in this branch (INTERNET and others blocked). Verified with `aapt2 dump badging` on a release build of this branch (LISTS-1.2.3-play.apk, same manifest as the AAB): USE_BIOMETRIC, USE_FINGERPRINT, VIBRATE, ACCESS_NETWORK_STATE, WAKE_LOCK, the wallet PICK_KEY permission and the app's own DYNAMIC_RECEIVER signature permission. Re-check the final AAB before submitting.
 
 ## Data collection and sharing
 
@@ -14,7 +14,7 @@ Based on code at 1.2.3 plus the permission changes in this branch (INTERNET and 
 ## Other App content declarations
 
 - **Privacy policy URL:** the published `https://megalist.stellartimelock.com/privacy.html` (custom domain DNS is pending; the interim URL is `https://mega-list-web.pages.dev/privacy.html`). It must be live and public before submission. Source: `docs/play/PRIVACY_POLICY.md` and `website/privacy.html` in this branch.
-- **Ads:** answer **Yes** while the bottom StellarTimeLock wallet banner exists. Play counts a small banner promoting your own other app as a "house ad" ("Contains ads" label). Answer No is only defensible if the promotion lives in a menu section such as Settings, not on Home and List detail. See `RELEASE_READINESS.md`.
+- **Ads:** answer **Yes** ("Contains ads"). Home and List detail show one house ad: a floating StellarTimeLock wallet button that opens the wallet's Play listing. There is no ad SDK, no ad network and no tracking. Never describe the app as "no ads" or "ad-free".
 - **App access:** the app is gated by a first-launch setup. Reviewer instructions: "On first launch tap Choose folder, pick or create a folder and allow access, tap Next, then tap Create a new key, tick the box and tap Continue. No account or password is needed."
 - **Target audience:** 13+ / general audience, not designed for children. No Families program.
 - **Content rating questionnaire:** utility/productivity, no user-to-user content, no violence, no purchases. Expect Everyone / 3+.
