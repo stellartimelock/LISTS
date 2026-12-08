@@ -61,3 +61,7 @@ credentials.json
 
 # Separate git repo (landing page)
 STELLAR_OS_LANDING_PAGE/
+
+# Generated native projects (expo prebuild); never committed
+/android/
+/ios/

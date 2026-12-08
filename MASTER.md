@@ -194,3 +194,9 @@ When it is time, and only when that PC is free: on `DESKTOP-DEQ5CA9` run `bash /
 - GitHub Actions often does not start because of an account spending limit. That is not a code failure.
 - Local verify in this repo: `npm test` then `npx tsc --noEmit`.
 - Transitive security: override `uuid` to 11.1.1 and `decode-uri-component` to the CJS vendor of 0.5.0. Do not bump expo-router to 58 while this app is on Expo SDK 57.
+
+## Play release prep (draft, branch `play-release-prep`; nothing published)
+- Isaac, Dec 8 2026: "start preparing to release free open source to the play store." Prep only. Not decided yet: the license, the signing key, when the repo goes public, the Play developer account details.
+- Drafts live in `docs/play/` (store listing, privacy policy, Data safety answers) and `docs/open-source/` (README sections, third-party licenses). `website/privacy.html` carries the draft privacy text (not live until merged and deployed).
+- Branch changes: `blockedPermissions` in `app.json` (INTERNET, CAMERA, RECORD_AUDIO, SYSTEM_ALERT_WINDOW, MODIFY_AUDIO_SETTINGS, FOREGROUND_SERVICE*, POST_NOTIFICATIONS, READ/WRITE_EXTERNAL_STORAGE; none are used by the code), and `plugins/withPlayUploadSigning.js` (adds a `playUpload` signing config only when the four STL_UPLOAD_* values are set; no key is in the repo).
+- Do not add a LICENSE, make the repo public, upload to Play, or create a keystore until Isaac decides.

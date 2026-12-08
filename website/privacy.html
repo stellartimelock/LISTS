@@ -11,7 +11,7 @@
     <title>Privacy — Mega List</title>
     <meta
       name="description"
-      content="Mega List saves lists on a folder you pick. This site has no tracking."
+      content="Mega List keeps your lists on your phone. No account, no ads SDK, no analytics, no data collected."
     />
     <link rel="canonical" href="https://megalist.stellartimelock.com/privacy.html" />
     <link rel="icon" href="icon.png" type="image/png" />
@@ -37,20 +37,48 @@
     </header>
 
     <main id="main" class="wrap page">
-      <p class="eyebrow">Plain note</p>
-      <h1>Privacy</h1>
-      <p>
-        This website is a static page. It does not set cookies, does not run analytics,
-        and does not call paid APIs.
-      </p>
-      <p>
-        The Mega List app unlocks with a seed kept in memory for the session. Lists save
-        as plain JSON in the folder you pick on the device. The app stores the folder URI
-        in app-private storage. It does not open a Mega List cloud account.
-      </p>
-      <p>
-        Phone installs go through FlipSend. Mega List by StellarTimeLock.
-      </p>
+      <p class="eyebrow">Draft, not yet in force</p>
+      <h1>Mega List privacy policy</h1>
+      <p>Effective: &lt;DATE WHEN PUBLISHED&gt;<br />App: Mega List (<code>com.stellartimelock.lists</code>), by StellarTimeLock<br />Contact: &lt;CONTACT EMAIL, Isaac to choose&gt;</p>
+      <p>Mega List keeps your lists on your own phone. It has no server, no account system, no ads SDK, no analytics and no crash reporting. We do not collect, receive, sell or share any personal data.</p>
+      <h2>What the app stores, and where</h2>
+      <ul>
+        <li><strong>Your lists</strong> (list names, items, checked state, and the optional "why" reason, note and website you type when you check something off). Mega List saves them automatically as plain, unencrypted JSON files (<code>Lists.os</code> and a <code>Lists.os.bak</code> copy) in a folder you pick on your device, by default <code>StellarTimeLock backups/Lists</code>. Older versions saved under <code>OS/Lists</code>; Mega List only reads those files, it never changes or deletes them. Anything else with access to that folder (for example a file-sync app you chose to point at it) can read these files.</li>
+        <li><strong>Your save folder choice</strong> (a folder location, not its contents) and small display settings (such as the font and the selected list filter), in the app's private storage.</li>
+        <li><strong>Your public Stellar key</strong> (the G... address) and the time you signed in, in Android's hardware-backed secure storage, so you only enter your key once per install. This is a public identifier. It is never sent anywhere.</li>
+      </ul>
+      <h2>What the app never stores</h2>
+      <ul>
+        <li>Your secret seed or recovery phrase is kept only in memory while you sign in, then dropped. It is never written to storage, files, logs or your saved lists. If you choose "Create a new key", the app shows the new seed once so you can write it down; it does not keep it.</li>
+        <li>Nothing is written to cloud backup (<code>allowBackup</code> is off).</li>
+      </ul>
+      <h2>Clipboard, other apps and autofill</h2>
+      <ul>
+        <li>If you tap <strong>Paste from clipboard</strong> in the key screen, the app reads the clipboard once to fill the key field and then clears the clipboard.</li>
+        <li>If you tap <strong>From StellarTimeLock</strong>, the StellarTimeLock wallet app (if installed) hands your key to Mega List directly on your device. Nothing leaves the phone.</li>
+        <li>The key field uses Android autofill hints. If you use a password manager, it may offer to save what you type there. That is between you and your password manager.</li>
+      </ul>
+      <h2>Network</h2>
+      <p>Mega List does not connect to the internet and does not request the internet permission. Tapping the StellarTimeLock wallet banner or link opens the Google Play Store app (or your browser), which is then governed by Google's privacy policy. Mega List sends nothing when you tap it.</p>
+      <h2>Permissions</h2>
+      <ul>
+        <li>Biometric (fingerprint) permission: only used to unlock a key stored by older versions (1.1.x). New installs never ask for it.</li>
+        <li>Vibrate: for button feedback.</li>
+        <li>A StellarTimeLock wallet permission (<code>com.stellartimelock.wallet.permission.PICK_KEY</code>): only to ask the wallet app for your key when you tap "From StellarTimeLock".</li>
+      </ul>
+      <p>No camera, microphone, contacts, location, or broad storage access. Folder access is through Android's system folder picker for the one folder you choose.</p>
+      <h2>Your choices</h2>
+      <ul>
+        <li>Delete your lists by deleting the files in your save folder.</li>
+        <li><strong>Sign out</strong> (Settings) deletes the stored public key and session.</li>
+        <li>Uninstalling the app removes everything it stores privately.</li>
+      </ul>
+      <h2>Children</h2>
+      <p>Mega List is a general-purpose list app and is not directed to children under 13.</p>
+      <h2>Changes</h2>
+      <p>If this policy changes, the new version will be posted at the same address with a new effective date.</p>
+      <h2>Open source</h2>
+      <p>The source code is published at &lt;REPO URL, only after Isaac makes the repo public&gt; so you can check these statements.</p>
     </main>
 
     <footer class="wrap site-footer">
