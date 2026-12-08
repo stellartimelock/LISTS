@@ -6,7 +6,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Repo: stellartimelock/LISTS
 - Display name: Mega List
 - Package: com.stellartimelock.lists
-- Current version: 1.2.0 (versionCode 11, iOS buildNumber 9)
+- Current version: 1.2.1 (versionCode 12, iOS buildNumber 10)
 - Developer byline: `Mega List by StellarTimeLock` (`Branding.BYLINE`). Shown in Settings About and save-setup (login-adjacent). Label only.
 - Stack: Expo / React Native
 - Signing: shared house debug keystore with sibling apps. Certificate contains `fac61745`. Never generate a new keystore. Never change the package id. CI refuses any other cert.
@@ -19,7 +19,7 @@ Read this before doing anything in this repo. Update it in the same PR when a de
 - Cloudflare Pages project: `mega-list-web`. Interim URL (live): https://mega-list-web.pages.dev/
 - Custom domain https://megalist.stellartimelock.com pending: Spaceship CNAME `megalist` → `mega-list-web.pages.dev` (stellartimelock.com NS is Spaceship, not Cloudflare). Accounts owns that wiring.
 - Do NOT use megalist.app. That is a third-party German site (online since August 2025) and is not ours. Do not put it in the app, site, store listings, or docs as a Mega List URL.
-- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.0 unless the change is more than docs/site.
+- Package stays `com.stellartimelock.lists`. Display name stays Mega List. Version stays 1.2.1 unless the change is more than docs/site.
 
 ## Purpose
 Several kinds of lists: checklist, packing, ranked, numbered, simple, and numbers. Not only to-dos.
@@ -106,6 +106,26 @@ Isaac: "Theme needs redesign" and "were missing a bunch of lists way to create n
 - Ranked and numbered lists reorder with up/down arrows.
 - Chores / Routine: checks clear on the first open of a new local day, plus a **Reset checks (N)** button.
 
+## Decision — StellarTimeLock look (1.2.1, Isaac approved the Theme design Dec 7 2026)
+This is a look-only restyle. Wiring, screens, features and the 1.2.0 layout are unchanged. The original app icon is kept.
+- Background: a bright cartoon StellarTimeLock sky (blue `#4F7CF5` → violet `#7A5CF8` → orchid `#C85CF0` → pink `#FF7EC8`) with planets, a rocket, stars and clouds. It sits behind Home and List detail only (`src/components/StlSpaceBackground.tsx`). The art is static PNGs in `assets/images/stl/`, rendered from `assets/source/bg-home.svg` / `bg-detail.svg` by `assets/source/render-stl-art.py`. No SVG runtime is needed.
+- Tokens: `stlBright` in `src/theme/presets.ts`.
+  - Cards are deep violet `rgba(29,17,80,.95)` with a 2px outline per kind: checklist `#46E6A0`, packing `#7EE0F2`, ranked `#F5C842`, numbered/numbers `#C4B0FF`, simple `#DAD3F5`. Reading/Watch overrides to `#FF9EC7`.
+  - Cards have a hard ink `#2A1466` shadow.
+- Buttons and chips:
+  - **New list** and the add **+** are outlined gold `#F5C842` on a dark fill (no solid fill).
+  - Gear and back arrow sit in 48px outlined gold circles.
+  - Filter chips are 48px tall.
+  - **Show checked** / **Reset checks** are outlined teal `#7EE0F2`.
+- List detail: the kind tag and hint sit in a dark rounded panel. The title and lead have an ink text shadow so they read on the sky.
+- Emojis: kind emojis on cards, chips, the New list picker and detail render full colour, with no opacity or tint (same as 1.2.0).
+- Wallet banner: pinned at the bottom of Home and List detail (`src/components/PromoBanner.tsx`).
+  - Look: an 80px yellow→orange strip with a rounded top, plus the system-nav safe area. A black pill with a white 2px outline and white text reads exactly "StellarTimeLock wallet 🚀".
+  - Tapping anywhere on the strip opens the wallet's Google Play listing: package `com.stellartimelock` (MASTER_ALL wallet row), `market://details?id=com.stellartimelock`, falling back to `https://play.google.com/store/apps/details?id=com.stellartimelock`.
+  - Accessibility label: "StellarTimeLock wallet on Google Play".
+  - The banner sits in the layout flow, so scrolling content ends above it. It hides while the keyboard is up.
+  - The banner never promises free money or a giveaway; it only names the wallet (Isaac, Dec 7 2026).
+
 ## Seed
 - The plain seed stays in process memory only and is never written to disk.
 - Fingerprint (BIOMETRIC_STRONG only) unwraps a Keystore-wrapped derived key. It never receives the seed. No PIN / device-credential fallback.
@@ -120,7 +140,7 @@ Isaac: "Theme needs redesign" and "were missing a bunch of lists way to create n
 - A reset requires typing `RESET`.
 
 ## Standing rules
-- Dark theme only (Deep Space). Body text about 20sp / 28 line-height.
+- Deep Space dark theme for Settings, save setup and sheets. Since 1.2.1, Home and List detail sit on the bright StellarTimeLock sky (see the 1.2.1 decision). Body text about 20sp / 28 line-height.
 - Compact sizing: screens fill the phone without oversized hero blocks. New controls stay at the existing settings density.
 - Saves auto-save under `StellarTimeLock backups/<App>/` (this app: `StellarTimeLock backups/Lists/`). New saves are `.os`.
 - No red warning text. Warnings and inline errors use gold or secondary text.
@@ -142,7 +162,7 @@ Already on main (pull request 2, squash commit `2c4164ec`). Do not describe this
 ## Screens on main
 - Boot: persisted folder grant AND in-memory unlock → lists. Persisted folder without an unlock → save-setup key step (auto fingerprint when a keystore wrap exists). Missing grant → folder step.
 - Save setup: two-step wizard — Step 1 allow `StellarTimeLock backups` (one-time; or the one-time relocate offer), Step 2 fingerprint / From StellarTimeLock / paste or phrase. Byline at the bottom of each step.
-- Home: title “Mega List” + settings gear, full-width teal **New list** button, filter chips (All + one per list type in use), list cards (glyph, title, type · progress, ⋮ menu). Tapping a card opens the list full-screen; system back or ← returns to Home. System back on Home backgrounds the app. Quiet `numbers` is a running total, not casino chrome.
+- Home: title “Mega List” + settings gear, full-width outlined gold **New list** button, filter chips (All + one per list type in use), list cards (glyph, title, type · progress, ⋮ menu). Tapping a card opens the list full-screen; system back or ← returns to Home. System back on Home backgrounds the app. Quiet `numbers` is a running total, not casino chrome.
 - New list sheet: name field, 13 templates (2-column grid), hint, optional starter items, **Create**.
 - List view: type tag + hint, items card, add row, ranked/numbered up/down arrows, routine **Reset checks (N)**. Checklist/packing: checked items hide by default, **Show checked (N)** at the bottom of the editor, ask-why toggle, export check-off notes. Why? sheet on check-off when that setting is on; the item stays visible until Save/Skip, and cancel unchecks a fresh check-off. Checkable list cards show `checked/total`.
 - Settings: Import lists, change folder, re-enter seed, unlock timeout, other apps by dev, app version, “Mega List by StellarTimeLock” byline, sign-out.

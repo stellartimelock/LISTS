@@ -3,6 +3,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BackHandler,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +19,9 @@ import { findOsSave, parseOsEntries, writeUnderAppFolder } from "@/src/save/fold
 import { getSaveState } from "@/src/save/controller";
 import { shareDocument } from "@/src/native/session-keep";
 import { storage } from "@/src/utils/storage";
-import { colors, radii, spacing, typography } from "@/src/theme";
+import { colors, radii, spacing, stlBright, typography } from "@/src/theme";
+import { StlSpaceBackground } from "@/src/components/StlSpaceBackground";
+import { PromoBanner } from "@/src/components/PromoBanner";
 import { NewListSheet, type NewListChoice } from "@/src/lists/NewListSheet";
 import { templateForList, type TemplateId } from "@/src/lists/templates";
 import {
@@ -115,6 +118,17 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
       };
     }, [preview]),
   );
+
+  // The wallet banner steps aside while the keyboard is up.
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", () => setKeyboardUp(true));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   // System back closes an open list first; on Home it backgrounds the app.
   useEffect(() => {
@@ -320,14 +334,14 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
     const t = templateForList(list);
     const isDeleting = deleteId === list.id;
     return (
-      <View key={list.id} style={styles.card}>
+      <View key={list.id} style={[styles.card, { borderColor: stlAccent(list, t.id) }]}>
         <Pressable
           onPress={() => { setOpenId(list.id); setDeleteId(null); setMenuId(null); }}
           style={styles.cardHeader}
           testID={`lists-open-${list.id}`}
         >
           <View style={styles.glyphBox}>
-            <Text style={[styles.glyphText, { color: LIST_KIND_META[list.kind].accent }]}>{t.glyph}</Text>
+            <Text style={[styles.glyphText, { color: stlAccent(list, t.id) }]}>{t.glyph}</Text>
           </View>
           <View style={styles.cardTitles}>
             <Text style={styles.cardTitle} numberOfLines={2}>{list.title || t.label}</Text>
@@ -347,7 +361,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
             accessibilityLabel="List options"
             testID={`lists-menu-${list.id}`}
           >
-            <Feather name="more-vertical" size={22} color={colors.textSecondary} />
+            <Feather name="more-vertical" size={22} color={stlBright.text2} />
           </Pressable>
         </Pressable>
 
@@ -407,25 +421,25 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
     return (
       <>
         <View style={styles.header}>
-          <Pressable onPress={() => { setOpenId(null); closeWhy(); }} hitSlop={8} style={styles.iconBtn} accessibilityLabel="Back to lists" testID="lists-back">
-            <Feather name="arrow-left" size={26} color={colors.text} />
+          <Pressable onPress={() => { setOpenId(null); closeWhy(); }} hitSlop={8} style={styles.circleBtn} accessibilityLabel="Back to lists" testID="lists-back">
+            <Feather name="arrow-left" size={24} color={stlBright.gold} />
           </Pressable>
           <TextInput
             value={list.title}
             onChangeText={(title) => patch({ title })}
             placeholder={t.label}
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={stlBright.text2}
             style={styles.titleInput}
             testID="lists-title"
           />
         </View>
         <ScrollView
           style={styles.scroll}
-          contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.lg }]}
+          contentContainerStyle={[styles.body, { paddingBottom: spacing.lg }]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.editorTop}>
-            <Text style={[styles.typeTag, { color: m.accent }]}>{t.glyph}  {t.label}</Text>
+            <Text style={[styles.typeTag, { color: stlAccent(list, t.id) }]}>{t.glyph}  {t.label}</Text>
             <Text style={styles.hint}>{t.hint}</Text>
           </View>
 
@@ -448,7 +462,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
               return (
                 <View key={item.id} style={[styles.row, idx > 0 && styles.rowDivider]}>
                   {list.kind === "numbers" ? (
-                    <Text style={[styles.num, { color: isNote ? colors.textTertiary : m.accent }]}>
+                    <Text style={[styles.num, { color: isNote ? stlBright.text3 : m.accent }]}>
                       {isNote ? "·" : (parsed ?? 0) < 0 ? "−" : "+"}
                     </Text>
                   ) : m.checks ? (
@@ -463,7 +477,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
                       {item.checked ? <Feather name="check" size={20} color={colors.textInverse} /> : null}
                     </Pressable>
                   ) : list.kind === "simple" ? (
-                    <Text style={[styles.num, { color: colors.textTertiary }]}>•</Text>
+                    <Text style={[styles.num, { color: stlBright.text3 }]}>•</Text>
                   ) : (
                     <Text style={[styles.num, { color: m.accent }]}>{idx + 1}.</Text>
                   )}
@@ -494,7 +508,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
                         accessibilityLabel="Move up"
                         testID={`lists-up-${item.id}`}
                       >
-                        <Feather name="chevron-up" size={22} color={colors.textSecondary} />
+                        <Feather name="chevron-up" size={22} color={stlBright.text2} />
                       </Pressable>
                       <Pressable
                         onPress={() => moveRow(realIndex, 1)}
@@ -504,12 +518,12 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
                         accessibilityLabel="Move down"
                         testID={`lists-down-${item.id}`}
                       >
-                        <Feather name="chevron-down" size={22} color={colors.textSecondary} />
+                        <Feather name="chevron-down" size={22} color={stlBright.text2} />
                       </Pressable>
                     </View>
                   ) : null}
                   <Pressable onPress={() => deleteItem(item.id)} hitSlop={8} style={styles.removeBtn} accessibilityLabel="Remove item">
-                    <Feather name="x" size={20} color={colors.textTertiary} />
+                    <Feather name="x" size={22} color={stlBright.text2} />
                   </Pressable>
                 </View>
               );
@@ -521,14 +535,14 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
               value={draft}
               onChangeText={setDraft}
               placeholder={list.kind === "numbers" ? "+12 or −5…" : "Add an item…"}
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={stlBright.text3}
               style={styles.field}
               onSubmitEditing={addItem}
               blurOnSubmit={false}
               testID="lists-item-input"
             />
             <Pressable onPress={addItem} style={styles.addBtn} accessibilityLabel="Add item" testID="lists-add-item">
-              <Feather name="plus" size={26} color={colors.textInverse} />
+              <Feather name="plus" size={28} color={stlBright.gold} />
             </Pressable>
           </View>
 
@@ -553,7 +567,9 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
   };
 
   return (
-    <SafeAreaView style={styles.root} edges={["top"]} testID="lists-screen">
+    <View style={styles.root} testID="lists-screen">
+      <StlSpaceBackground variant={open ? "detail" : "home"} />
+      <SafeAreaView style={styles.fill} edges={["top"]}>
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         {open ? (
           renderEditor(open)
@@ -566,18 +582,18 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
               </View>
               <Pressable
                 onPress={() => router.push("/settings")}
-                style={styles.iconBtn}
+                style={styles.circleBtn}
                 hitSlop={8}
                 accessibilityLabel="Settings"
                 testID="lists-settings"
               >
-                <Feather name="settings" size={24} color={colors.textSecondary} />
+                <Feather name="settings" size={24} color={stlBright.gold} />
               </Pressable>
             </View>
 
             <View style={styles.pad}>
               <Pressable onPress={() => setNewOpen(true)} style={styles.newBtn} testID="lists-new">
-                <Feather name="plus" size={24} color={colors.textInverse} />
+                <Feather name="plus" size={24} color={stlBright.gold} />
                 <Text style={styles.newBtnText}>New list</Text>
               </Pressable>
             </View>
@@ -611,7 +627,7 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
 
             <ScrollView
               style={styles.scroll}
-              contentContainerStyle={[styles.body, { paddingBottom: Math.max(insets.bottom, spacing.sm) + spacing.lg }]}
+              contentContainerStyle={[styles.body, { paddingBottom: spacing.lg }]}
               keyboardShouldPersistTaps="handled"
             >
               {lists.length === 0 ? (
@@ -625,6 +641,8 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
           </>
         )}
       </KeyboardAvoidingView>
+      </SafeAreaView>
+      {keyboardUp ? null : <PromoBanner />}
       <NewListSheet visible={newOpen} onCreate={createList} onCancel={() => setNewOpen(false)} />
       <WhySheet
         visible={whyItem != null}
@@ -633,12 +651,17 @@ export default function ListsScreen({ preview }: { preview?: HomePreview } = {})
         onSkip={skipWhy}
         onCancel={cancelWhy}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
+/** Bright outline/tint for a list on the StellarTimeLock sky (template override, else kind). */
+function stlAccent(list: UserList, template: TemplateId): string {
+  return stlBright.template[template] ?? stlBright.kind[list.kind] ?? stlBright.line;
+}
+
 const styles = StyleSheet.create({
-  root: { flex: 1, width: "100%", backgroundColor: colors.background },
+  root: { flex: 1, width: "100%", backgroundColor: stlBright.sky },
   fill: { flex: 1, width: "100%" },
   scroll: { flex: 1, width: "100%" },
   pad: { width: "100%", paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
@@ -653,67 +676,36 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   headerLeft: { flex: 1, minWidth: 0 },
-  title: { color: colors.text, ...typography.title },
-  lead: { color: colors.textTertiary, ...typography.meta },
+  title: { color: stlBright.text, ...typography.title, textShadowColor: stlBright.ink, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 },
+  lead: { color: stlBright.text, ...typography.meta, fontWeight: "600", textShadowColor: stlBright.ink, textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+  circleBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", flexShrink: 0, backgroundColor: stlBright.card, borderWidth: 2, borderColor: stlBright.gold },
   iconBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
 
-  newBtn: {
-    width: "100%",
-    minHeight: 54,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    backgroundColor: colors.teal,
-    borderRadius: radii.md,
-  },
-  newBtnText: { color: colors.textInverse, fontSize: 20, fontWeight: "800" },
+  newBtn: { width: "100%", minHeight: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: stlBright.card, borderRadius: radii.md, borderWidth: 2.5, borderColor: stlBright.gold, shadowColor: stlBright.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
+  newBtnText: { color: stlBright.gold, fontSize: 20, fontWeight: "800" },
 
   filterScroll: { flexGrow: 0, width: "100%" },
   filters: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm, gap: 8, alignItems: "center" },
-  chip: {
-    minHeight: 40,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  chipOn: { borderColor: colors.teal, backgroundColor: colors.tealMuted },
-  chipText: { color: colors.textSecondary, fontSize: 18, fontWeight: "600" },
-  chipTextOn: { color: colors.text, fontWeight: "800" },
+  chip: { minHeight: 48, justifyContent: "center", paddingHorizontal: 14, borderRadius: radii.pill, borderWidth: 2, borderColor: stlBright.line, backgroundColor: stlBright.card },
+  chipOn: { borderColor: stlBright.gold },
+  chipText: { color: stlBright.text2, fontSize: 18, fontWeight: "600" },
+  chipTextOn: { color: stlBright.text, fontWeight: "800" },
 
   body: { width: "100%", paddingHorizontal: spacing.md, paddingTop: 2, gap: 10 },
 
   empty: { width: "100%", alignItems: "center", paddingTop: spacing.xl, gap: spacing.sm },
-  emptyTitle: { color: colors.text, ...typography.heading, textAlign: "center" },
-  emptyText: { color: colors.textSecondary, ...typography.body, textAlign: "center" },
+  emptyTitle: { color: stlBright.text, ...typography.heading, textAlign: "center", textShadowColor: stlBright.ink, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 },
+  emptyText: { color: stlBright.text, ...typography.body, textAlign: "center", backgroundColor: stlBright.card, borderRadius: radii.lg, padding: 14, overflow: "hidden" },
 
-  card: {
-    width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    overflow: "hidden",
-  },
+  card: { width: "100%", backgroundColor: stlBright.card, borderRadius: radii.lg, borderWidth: 2, borderColor: stlBright.line, shadowColor: stlBright.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
   cardHeader: { width: "100%", flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingLeft: 14, paddingRight: 4 },
-  glyphBox: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.sm,
-    backgroundColor: colors.surfaceHighlight,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
+  glyphBox: { width: 44, height: 44, borderRadius: radii.sm, backgroundColor: stlBright.glyph, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   glyphText: { color: colors.teal, fontSize: 20, fontWeight: "700" },
   cardTitles: { flex: 1, minWidth: 0 },
-  cardTitle: { color: colors.text, fontSize: 20, lineHeight: 26, fontWeight: "700" },
-  cardMeta: { color: colors.textSecondary, ...typography.meta },
+  cardTitle: { color: stlBright.text, fontSize: 20, lineHeight: 26, fontWeight: "700" },
+  cardMeta: { color: stlBright.text2, ...typography.meta },
 
-  menu: { borderTopWidth: 1, borderColor: colors.borderSubtle, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
+  menu: { borderTopWidth: 1, borderColor: stlBright.line, paddingHorizontal: 14, paddingVertical: 8, gap: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
   menuLabel: { color: colors.text, ...typography.body, flex: 1, flexShrink: 1 },
   menuAction: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
@@ -728,97 +720,36 @@ const styles = StyleSheet.create({
   cancelBtn: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: radii.md, borderWidth: 1, borderColor: colors.border },
   cancelBtnText: { color: colors.textSecondary, fontSize: 20, fontWeight: "700" },
 
-  titleInput: {
-    flex: 1,
-    minWidth: 0,
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: "800",
-    paddingVertical: 6,
-  },
-  editorTop: { gap: 2 },
+  titleInput: { flex: 1, minWidth: 0, color: stlBright.text, fontSize: 24, fontWeight: "800", paddingVertical: 6, textShadowColor: stlBright.ink, textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 },
+  editorTop: { gap: 2, backgroundColor: stlBright.card, borderRadius: radii.lg, borderWidth: 2, borderColor: stlBright.line, paddingHorizontal: 14, paddingVertical: 8 },
   typeTag: { color: colors.teal, fontSize: 18, fontWeight: "700" },
-  hint: { color: colors.textSecondary, ...typography.meta },
+  hint: { color: stlBright.text2, ...typography.meta },
 
-  totalRow: {
-    width: "100%",
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    padding: 14,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  totalLabel: { color: colors.textSecondary, ...typography.body },
+  totalRow: { width: "100%", flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", padding: 14, borderRadius: radii.lg, backgroundColor: stlBright.card, borderWidth: 2, borderColor: stlBright.line },
+  totalLabel: { color: stlBright.text2, ...typography.body },
   totalValue: { color: colors.teal, fontSize: 28, fontWeight: "800", fontVariant: ["tabular-nums"] },
 
-  itemsCard: {
-    width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-    paddingHorizontal: 12,
-  },
-  itemsEmpty: { color: colors.textTertiary, ...typography.body, paddingVertical: 14 },
+  itemsCard: { width: "100%", backgroundColor: stlBright.card, borderRadius: radii.lg, borderWidth: 2, borderColor: stlBright.line, paddingHorizontal: 12, shadowColor: stlBright.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
+  itemsEmpty: { color: stlBright.text3, ...typography.body, paddingVertical: 14 },
   row: { width: "100%", flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
-  rowDivider: { borderTopWidth: 1, borderColor: colors.borderSubtle },
-  check: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.textTertiary,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
+  rowDivider: { borderTopWidth: 1, borderColor: stlBright.line },
+  check: { width: 30, height: 30, borderRadius: 8, borderWidth: 2.5, borderColor: stlBright.text3, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   checkOn: { backgroundColor: colors.teal, borderColor: colors.teal },
   num: { fontWeight: "800", minWidth: 30, fontSize: 20, lineHeight: 28, flexShrink: 0, textAlign: "center" },
   itemCol: { flex: 1, flexShrink: 1, minWidth: 0, gap: 2 },
-  itemText: { color: colors.text, ...typography.body, flexShrink: 1 },
-  reasonLine: { color: colors.textTertiary, fontSize: 18, lineHeight: 24, flexShrink: 1 },
-  noteText: { color: colors.textTertiary },
-  noteTag: { color: colors.textTertiary, fontSize: 16, fontWeight: "700", flexShrink: 0 },
-  done: { textDecorationLine: "line-through", color: colors.textTertiary },
+  itemText: { color: stlBright.text, ...typography.body, flexShrink: 1 },
+  reasonLine: { color: stlBright.text3, fontSize: 18, lineHeight: 24, flexShrink: 1 },
+  noteText: { color: stlBright.text3 },
+  noteTag: { color: stlBright.text3, fontSize: 16, fontWeight: "700", flexShrink: 0 },
+  done: { textDecorationLine: "line-through", color: stlBright.text3 },
   moveCol: { flexShrink: 0 },
   moveBtn: { width: 36, height: 30, alignItems: "center", justifyContent: "center" },
   moveOff: { opacity: 0.25 },
   removeBtn: { width: 36, height: 44, alignItems: "center", justifyContent: "center", flexShrink: 0 },
 
-  ghostBtn: {
-    width: "100%",
-    minHeight: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ghostBtnText: { color: colors.teal, fontSize: 20, lineHeight: 28, fontWeight: "700", textAlign: "center", flexShrink: 1 },
+  ghostBtn: { width: "100%", minHeight: 52, alignItems: "center", justifyContent: "center", paddingHorizontal: 12, borderRadius: radii.md, borderWidth: 2, borderColor: stlBright.teal, backgroundColor: stlBright.card },
+  ghostBtnText: { color: stlBright.teal, fontSize: 20, lineHeight: 28, fontWeight: "700", textAlign: "center", flexShrink: 1 },
   addRow: { width: "100%", flexDirection: "row", alignItems: "center", gap: 8 },
-  field: {
-    flex: 1,
-    minWidth: 0,
-    color: colors.text,
-    fontSize: 20,
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  addBtn: {
-    width: 52,
-    height: 52,
-    borderRadius: radii.md,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.teal,
-    flexShrink: 0,
-  },
+  field: { flex: 1, minWidth: 0, minHeight: 52, color: stlBright.text, fontSize: 20, backgroundColor: stlBright.card, borderRadius: radii.md, paddingHorizontal: 14, paddingVertical: 12, borderWidth: 2, borderColor: stlBright.line },
+  addBtn: { width: 52, height: 52, borderRadius: radii.md, alignItems: "center", justifyContent: "center", backgroundColor: stlBright.card, borderWidth: 2.5, borderColor: stlBright.gold, flexShrink: 0, shadowColor: stlBright.ink, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3 },
 });

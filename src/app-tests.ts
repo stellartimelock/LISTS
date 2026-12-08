@@ -100,6 +100,22 @@ assert.equal(home.includes("🌌"), false);
 assert.match(home, /testID="lists-new"/);
 console.log("body type fit ok");
 
+// 1.2.1 StellarTimeLock look: wallet banner copy and Play link; no free-XLM promo anywhere.
+const banner = readText("src/components/PromoBanner.tsx", "utf8");
+assert.match(banner, /PROMO_PILL_TEXT = "StellarTimeLock wallet 🚀"/);
+assert.match(banner, /WALLET_PACKAGE = "com\.stellartimelock"/);
+assert.match(banner, /market:\/\/details\?id=/);
+assert.match(banner, /https:\/\/play\.google\.com\/store\/apps\/details\?id=/);
+assert.match(banner, /accessibilityLabel="StellarTimeLock wallet on Google Play"/);
+assert.match(banner, /minHeight: 48/);
+for (const file of ["src/components/PromoBanner.tsx", "src/home/HomeScreen.tsx", "MASTER.md", "README.md", "website/index.html"]) {
+  const text = readText(file, "utf8");
+  assert.equal(/free\s*\$\s*1|\$1 of XLM|of XLM when/i.test(text), false, file);
+}
+assert.match(home, /<PromoBanner \/>/);
+assert.match(home, /<StlSpaceBackground variant=/);
+console.log("stl look ok");
+
 import { Branding } from "./branding";
 
 assert.equal(Branding.BYLINE, "Mega List by StellarTimeLock");

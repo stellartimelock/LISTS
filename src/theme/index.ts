@@ -8,7 +8,7 @@ export {
   type AppearanceState,
 } from "@/src/theme/appearance";
 
-export { type ColorTokens } from "@/src/theme/presets";
+export { type ColorTokens, stlBright } from "@/src/theme/presets";
 
 export {
   FONT_IDS,
