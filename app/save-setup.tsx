@@ -13,14 +13,16 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { mnemonicToStellarSeed } from "@/src/auth/bip39";
-import { storeDerivedKey, unlockWithStoredKey } from "@/src/auth/keystore-unlock";
+import { unlockWithStoredKey } from "@/src/auth/keystore-unlock";
+import { expoSha512, secureSessionPort } from "@/src/auth/session-port";
+import { isSignedIn, signInWithRawKey, signInWithSeed } from "@/src/auth/session-store";
 import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
 import { SeedField } from "@/src/auth/SeedField";
-import { isAuthUnlocked, setSessionSeed } from "@/src/auth/seed-memory";
+import { clearSessionSeed, getDerivedKey } from "@/src/auth/seed-memory";
 import { generateSecretSeed, isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { Branding } from "@/src/branding";
 import { useToast } from "@/src/components/Toast";
-import { androidKeystorePort, hasWrappedKey } from "@/src/native/session-keep";
+import { androidKeystorePort, deleteWrappedKey, hasWrappedKey } from "@/src/native/session-keep";
 import { adoptFolder, declineRelocate, getSaveState, shouldOfferRelocate } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
@@ -72,11 +74,16 @@ export default function SaveSetupScreen() {
         setRelocate(true);
         setFolderLabel(labelForFolderUri(saved.folderUri));
       } else if (saved.phase === "ready" && saved.folderUri) {
+        // Already signed in on this phone: no key prompt.
+        if (isSignedIn()) {
+          router.replace("/(app)");
+          return;
+        }
         setFolderUri(saved.folderUri);
         setFolderLabel(labelForFolderUri(saved.folderUri));
         setStep("key");
         const wrapped = await hasWrappedKey();
-        if (live && wrapped && !isAuthUnlocked()) {
+        if (live && wrapped) {
           setCanBiometric(true);
           autoBioRef.current = true;
         }
@@ -122,26 +129,31 @@ export default function SaveSetupScreen() {
   };
 
   const proceedToKey = async () => {
+    if (isSignedIn()) {
+      router.replace("/(app)");
+      return;
+    }
     const installed = await isStellarTimeLockInstalled();
     setWalletInstalled(installed);
     const wrapped = await hasWrappedKey();
-    if (wrapped && !isAuthUnlocked()) {
+    if (wrapped) {
       setCanBiometric(true);
       autoBioRef.current = true;
     }
     setStep("key");
   };
 
+  // Seed once per install: derive the public key, keep only that (secure store), drop the seed.
   const finishWithSeed = async (seed: string) => {
-    setSessionSeed(seed);
     try {
-      const stored = await storeDerivedKey(seed, androidKeystorePort());
-      if (stored === "skipped") {
-        toast.show("Fingerprint unlock was not saved.", "info");
-      }
+      await signInWithSeed(seed, secureSessionPort, expoSha512);
     } catch (e) {
-      toast.show(e instanceof Error ? e.message : "Couldn't save a fingerprint unlock.", "info");
+      setKeyError(e instanceof Error ? e.message : "Couldn't sign in with that key.");
+      return;
     }
+    setSeedInput("");
+    setPhraseInput("");
+    setGeneratedSeed(null);
     router.replace("/(app)");
   };
 
@@ -151,6 +163,15 @@ export default function SaveSetupScreen() {
     try {
       const ok = await unlockWithStoredKey(androidKeystorePort());
       if (ok) {
+        // One-time move from the 1.1.x fingerprint wrap to the saved session.
+        const key = getDerivedKey();
+        try {
+          if (key) await signInWithRawKey(key, secureSessionPort, expoSha512);
+        } finally {
+          key?.fill(0);
+          clearSessionSeed();
+        }
+        await deleteWrappedKey();
         router.replace("/(app)");
         return;
       }

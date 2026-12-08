@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
@@ -15,12 +14,11 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 
 import { mnemonicToStellarSeed } from "@/src/auth/bip39";
-import { storeDerivedKey } from "@/src/auth/keystore-unlock";
 import { isStellarTimeLockInstalled, pickSecretFromStellarTimeLock } from "@/src/auth/pick-wallet-key";
 import { SeedField } from "@/src/auth/SeedField";
-import { clearSessionSeed, setSessionSeed } from "@/src/auth/seed-memory";
-import { getLockPolicy, setLockPolicy } from "@/src/auth/session-runtime";
-import { LOCK_POLICY_KEY, serializeLockPolicy, type LockMode } from "@/src/auth/session-lock";
+import { clearSessionSeed } from "@/src/auth/seed-memory";
+import { expoSha512, secureSessionPort } from "@/src/auth/session-port";
+import { shortAccountId, signInWithSeed, signOutSession, signedInKey } from "@/src/auth/session-store";
 import { isValidSecretSeed } from "@/src/auth/stellar-secret";
 import { Branding } from "@/src/branding";
 import {
@@ -31,7 +29,7 @@ import {
   parseStellarListsJson,
 } from "@/src/lists/import-lists";
 import type { UserList } from "@/src/lists/model";
-import { androidKeystorePort, deleteWrappedKey, pickOpenDocument } from "@/src/native/session-keep";
+import { deleteWrappedKey, pickOpenDocument } from "@/src/native/session-keep";
 import { adoptFolder, getSaveState } from "@/src/save/controller";
 import { labelForFolderUri, pickFolder } from "@/src/save/folder";
 import { SUGGESTED_SAVE_FOLDER } from "@/src/save/folder-permission";
@@ -64,14 +62,12 @@ export default function SettingsScreen() {
   const [seedBusy, setSeedBusy] = useState<"wallet" | "derive" | null>(null);
   const [seedMsg, setSeedMsg] = useState<string | null>(null);
   const [walletInstalled, setWalletInstalled] = useState<boolean | null>(null);
-  const [lockMode, setLockMode] = useState<LockMode>(getLockPolicy().mode);
   const [importBusy, setImportBusy] = useState(false);
   const [importMsg, setImportMsg] = useState<string | null>(null);
 
   useEffect(() => {
     const saved = getSaveState();
     if (saved.folderUri) setFolderLabel(labelForFolderUri(saved.folderUri));
-    setLockMode(getLockPolicy().mode);
   }, []);
 
   const version =
@@ -103,12 +99,11 @@ export default function SettingsScreen() {
   };
 
   const applySeed = async (seed: string) => {
-    setSessionSeed(seed);
     try {
-      const stored = await storeDerivedKey(seed, androidKeystorePort());
-      setSeedMsg(stored === "skipped" ? "Key updated. Fingerprint unlock was not saved." : "Key updated.");
+      await signInWithSeed(seed, secureSessionPort, expoSha512);
+      setSeedMsg("Key updated.");
     } catch (e) {
-      setSeedMsg(e instanceof Error ? e.message : "Key updated. Couldn't save a fingerprint unlock.");
+      setSeedMsg(e instanceof Error ? e.message : "Couldn't use that key.");
     }
     setShowSeedEntry(false);
     setSeedInput("");
@@ -178,15 +173,11 @@ export default function SettingsScreen() {
     }
   };
 
-  const chooseLock = async (mode: LockMode) => {
-    setLockMode(mode);
-    setLockPolicy(mode);
-    await AsyncStorage.setItem(LOCK_POLICY_KEY, serializeLockPolicy(mode));
-  };
-
-  const signOut = () => {
+  // Sign out wipes the saved session (and any older fingerprint wrap), then asks for the key again.
+  const signOut = async () => {
     clearSessionSeed();
-    void deleteWrappedKey();
+    await signOutSession(secureSessionPort);
+    await deleteWrappedKey();
     router.replace("/");
   };
 
@@ -238,7 +229,7 @@ export default function SettingsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Stellar key</Text>
           <Text style={styles.body}>
-            The seed is never saved. Re-enter it here to replace the keystore-wrapped derived key.
+            The seed is never saved. Re-enter it here to switch the signed-in key. Only the public key is kept.
           </Text>
           {seedMsg ? (
             <Text style={[styles.meta, { color: seedMsg === "Key updated." ? colors.success : colors.gold }]}>
@@ -306,18 +297,13 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Stay unlocked</Text>
+          <Text style={styles.sectionTitle}>Signed in</Text>
           <Text style={styles.body}>
-            While Mega List is open the key stays in memory. After you leave, ask again on the option you pick.
+            Mega List asks for your seed once, then stays signed in on this phone until you sign out. Only your public key is kept, in the Android Keystore. The seed is never saved.
           </Text>
-          <Pressable onPress={() => void chooseLock("timeout")} style={styles.rowBtn} testID="settings-lock-timeout">
-            <Feather name={lockMode === "timeout" ? "check-circle" : "circle"} size={20} color={colors.teal} />
-            <Text style={styles.rowBtnText}>15 minutes in background</Text>
-          </Pressable>
-          <Pressable onPress={() => void chooseLock("until-lock")} style={styles.rowBtn} testID="settings-lock-until">
-            <Feather name={lockMode === "until-lock" ? "check-circle" : "circle"} size={20} color={colors.teal} />
-            <Text style={styles.rowBtnText}>Until the phone locks</Text>
-          </Pressable>
+          {signedInKey() ? (
+            <Text style={styles.meta} testID="settings-signed-in-key">Public key {shortAccountId(signedInKey() ?? "")}</Text>
+          ) : null}
         </View>
 
         {/* Other apps */}
@@ -343,7 +329,7 @@ export default function SettingsScreen() {
         </View>
 
         {/* Sign out */}
-        <Pressable onPress={signOut} style={styles.dangerBtn}>
+        <Pressable onPress={() => void signOut()} style={styles.dangerBtn} testID="settings-sign-out">
           <Feather name="log-out" size={20} color={colors.danger} />
           <Text style={styles.dangerText}>Sign out</Text>
         </Pressable>

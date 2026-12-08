@@ -7,11 +7,8 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { SessionLifecycle } from "@/src/auth/SessionLifecycle";
-import { LOCK_POLICY_KEY } from "@/src/auth/session-lock";
-import { applyStoredLockPolicy } from "@/src/auth/session-runtime";
 import { ToastProvider } from "@/src/components/Toast";
 import { useIconFonts } from "@/src/hooks/use-icon-fonts";
 import "@/src/boot-config";
@@ -33,10 +30,6 @@ export default function RootLayout() {
         if (await shouldOfferRelocate()) holdStorage(true);
       })
       .then(() => hydrateStorage())
-      .then(() => AsyncStorage.getItem(LOCK_POLICY_KEY))
-      .then((policy) => {
-        applyStoredLockPolicy(policy);
-      })
       .finally(() => {
         if (alive) setBooted(true);
       });
