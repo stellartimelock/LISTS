@@ -128,3 +128,40 @@ export const deepSpace: ColorTokens = {
   inactive: "rgba(142, 134, 122, 0.28)",
   inactiveText: "rgba(142, 134, 122, 0.55)",
 };
+
+/**
+ * StellarTimeLock bright cartoon space look (1.2.1, Theme design approved by Isaac Dec 7 2026).
+ * Used only on Home and List detail, over the sky art in assets/images/stl/.
+ * Other screens stay on Deep Space above.
+ */
+export const stlBright = {
+  ink: "#2A1466",
+  card: "rgba(29, 17, 80, 0.95)",
+  glyph: "#3B2A8A",
+  line: "rgba(255, 255, 255, 0.22)",
+  text: "#FFF8E7",
+  text2: "#DAD3F5",
+  text3: "#B3A9E0",
+  gold: "#F5C842",
+  goldWash: "rgba(245, 200, 66, 0.10)",
+  teal: "#7EE0F2",
+  /** Strip under the banner (system nav area). */
+  navStrip: "#12082E",
+  /** Fallback sky colour under the art while it loads. */
+  sky: "#7A5CF8",
+  pill: "#000000",
+  pillText: "#FFFFFF",
+  /** Brighter kind outlines so they read on the bright sky. Keys are ListKind. */
+  kind: {
+    checklist: "#46E6A0",
+    packing: "#7EE0F2",
+    ranked: "#F5C842",
+    numbered: "#C4B0FF",
+    simple: "#DAD3F5",
+    numbers: "#C4B0FF",
+  } as Record<string, string>,
+  /** Per-template outline overrides (Theme mockup). Keys are TemplateId. */
+  template: {
+    watch: "#FF9EC7",
+  } as Record<string, string>,
+} as const;

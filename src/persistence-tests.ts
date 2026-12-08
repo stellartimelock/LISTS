@@ -340,10 +340,10 @@ assert.match(sessionKeep, /AndroidKeyStore/);
 assert.equal(sessionKeep.includes("putString(\"seed\""), false);
 assert.match(sessionPlugin, /moveTaskToBack\(true\)/);
 
-assert.equal(pkg.version, "1.2.0");
-assert.equal(app.expo.version, "1.2.0");
-assert.equal(app.expo.android.versionCode, 11);
-assert.equal(app.expo.ios.buildNumber, "9");
+assert.equal(pkg.version, "1.2.1");
+assert.equal(app.expo.version, "1.2.1");
+assert.equal(app.expo.android.versionCode, 12);
+assert.equal(app.expo.ios.buildNumber, "10");
 assert.equal((app.expo as unknown as { android: { package: string } }).android.package, "com.stellartimelock.lists");
 assert.match(sessionKeep, /fun shareDocument/);
 assert.match(sessionKeep, /Intent\.ACTION_SEND/);
